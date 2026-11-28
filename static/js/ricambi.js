@@ -1,5 +1,6 @@
 /* Ordini ricambi — impegni per pezzi di ricambio da ordinare al magazzino.
-   Anteprima: i dati sono salvati nel browser (localStorage). */
+   Gli impegni sono salvati nel database (tabella "impegni", accesso con static/js/auth.js);
+   il browser ne tiene una copia per mostrarli subito e per gli impegni creati senza connessione. */
 (function () {
   'use strict';
 
@@ -117,6 +118,82 @@
   function prefs() { try { return JSON.parse(localStorage.getItem(KEY_PREFS)) || {}; } catch (e) { return {}; } }
   function savePrefs(p) { try { localStorage.setItem(KEY_PREFS, JSON.stringify(p)); } catch (e) {} }
 
+  /* ---------- database ---------- */
+  var REST = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/impegni';
+  function isUuid(id) { return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
+  function canSync() { return !!window.IGAuth && window.IGAuth.isLogged() && typeof window.fetch === 'function'; }
+  function mySede() { var A = window.IGAuth; return A ? (A.isAdmin() ? (A.sede() || 'Amministrazione') : A.sede()) : ''; }
+
+  function toRow(x) {
+    return {
+      sede: x.sede || mySede() || '—', data: x.data, tipo: x.tipo, modello: x.modello || '', codice: x.codice || '',
+      pezzo: x.pezzo, qualita: x.qualita || '', colore: x.colore || '',
+      cliente_nome: x.cliente.nome || '', cliente_cognome: x.cliente.cognome || '', cliente_cell: x.cliente.cell || '',
+      acconto: x.acconto || 0, totale: x.totale || 0, note: x.note || '', stato: x.stato, storia: x.storia || []
+    };
+  }
+  function fromRow(r) {
+    return {
+      id: r.id, created: r.created_at, sede: r.sede || '', data: r.data, tipo: r.tipo || '', modello: r.modello || '', codice: r.codice || '',
+      pezzo: r.pezzo || '', qualita: r.qualita || '', colore: r.colore || '',
+      cliente: { nome: r.cliente_nome || '', cognome: r.cliente_cognome || '', cell: r.cliente_cell || '' },
+      acconto: Number(r.acconto) || 0, totale: Number(r.totale) || 0, note: r.note || '', stato: r.stato || 'da_ordinare', storia: r.storia || []
+    };
+  }
+
+  var syncState = 'idle';   // idle | ok | offline
+  function setSyncState(st) {
+    syncState = st;
+    var el = document.getElementById('rc-sync');
+    if (el) syncLabel(el);
+  }
+  function syncLabel(el) {
+    var pend = load().filter(function (x) { return !isUuid(x.id); }).length;
+    if (syncState === 'offline' || pend) {
+      el.className = 'rc-sync warn';
+      el.textContent = pend ? pend + (pend === 1 ? ' impegno non ancora salvato' : ' impegni non ancora salvati') + ' nel database: riprovo appena c\'è connessione' : 'Database non raggiungibile: mostro l\'ultima copia';
+    } else if (syncState === 'ok') {
+      el.className = 'rc-sync'; el.textContent = 'Salvati nel database' + (window.IGAuth && !window.IGAuth.isAdmin() ? ' · sede ' + window.IGAuth.sede() : '');
+    } else { el.className = 'rc-sync'; el.textContent = ''; }
+  }
+
+  var syncing = false, syncQueued = false;
+  function pull(pushedIds) {
+    var q = '?select=*&order=created_at.desc&limit=2000';
+    var A = window.IGAuth;
+    if (!A.isAdmin() && A.sede()) q += '&sede=eq.' + encodeURIComponent(A.sede());
+    return A.fetch(REST + q, { headers: {} })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)); })
+      .then(function (rows) {
+        var extra = load().filter(function (x) { return !isUuid(x.id) && pushedIds.indexOf(x.id) === -1; });
+        save(extra.concat((rows || []).map(fromRow)));
+      });
+  }
+  function sync() {
+    if (!canSync()) return;
+    if (syncing) { syncQueued = true; return; }
+    syncing = true;
+    var pend = load().filter(function (x) { return !isUuid(x.id); });
+    var ids = pend.map(function (x) { return x.id; });
+    var step = pend.length
+      ? window.IGAuth.fetch(REST, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(pend.map(toRow)) })
+          .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); })
+      : Promise.resolve();
+    step.then(function () { return pull(ids); })
+      .then(function () { setSyncState('ok'); refreshUI(); })
+      .catch(function () { setSyncState('offline'); refreshUI(); })
+      .then(function () { syncing = false; if (syncQueued) { syncQueued = false; sync(); } });
+  }
+  function remote(method, id, body) {
+    if (!canSync() || !isUuid(id)) return Promise.resolve(true);
+    var init = { method: method, headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' } };
+    if (body) init.body = JSON.stringify(body);
+    return window.IGAuth.fetch(REST + '?id=eq.' + encodeURIComponent(id), init)
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return true; })
+      .catch(function () { toast('Modifica non salvata nel database: controlla la connessione'); setSyncState('offline'); sync(); return false; });
+  }
+  function refreshUI() { if (root && root.classList.contains('open')) renderList(); }
+
   window.RicambiCount = function () {
     return load().filter(function (x) { return x.stato !== 'chiuso'; }).length;
   };
@@ -190,6 +267,7 @@
       + '.rc-seg button{flex:1;border:0;background:none;border-radius:10px;padding:9px 6px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;color:#1d1d1f}'
       + '.rc-seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}'
       + '.rc-hint{font-size:12px;color:#86868b;min-height:0}.rc-hint:empty{display:none}.rc-hint.ok{color:#0a7d32;font-weight:500}'
+      + '.rc-sync{font-size:12px;color:#86868b;margin:-4px 0 12px}.rc-sync:empty{display:none}.rc-sync.warn{color:#b64400}'
       + '.rc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}'
       + '.rc-chip{border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:#1d1d1f}'
       + '.rc-chip.on{background:#1d1d1f;border-color:#1d1d1f;color:#fff}'
@@ -343,6 +421,7 @@
     var filters = [['aperti', 'Aperti'], ['da_ordinare', 'Da ordinare'], ['ordinato', 'Ordinati'], ['arrivato', 'Arrivati'], ['avvisato', 'Avvisati'], ['chiuso', 'Ritirati'], ['tutti', 'Tutti']];
     return ''
       + '<div class="rc-list-head"><h2>Impegni</h2><input class="rc-search" id="rc-q" type="search" placeholder="Cerca cliente, pezzo, modello…" value="' + esc(ui.q) + '"></div>'
+      + '<div class="rc-sync" id="rc-sync"></div>'
       + '<div class="rc-filters">' + filters.map(function (f) { return '<button class="rc-filter' + (ui.filtro === f[0] ? ' on' : '') + '" data-filtro="' + f[0] + '">' + f[1] + '<i>' + (counts[f[0]] || 0) + '</i></button>'; }).join('') + '</div>'
       + (list.length ? '<div class="rc-items">' + list.map(itemHtml).join('') + '</div>'
         : '<div class="rc-empty"><b>' + (all.length ? 'Nessun impegno trovato' : 'Nessun impegno ancora') + '</b>' + (all.length ? 'Prova a cambiare filtro o ricerca.' : 'Compila il modulo per registrare il primo ricambio da ordinare.') + '</div>');
@@ -366,6 +445,7 @@
   function renderList() {
     var col = document.getElementById('rc-listcol');
     if (col) col.innerHTML = listHtml();
+    var se = document.getElementById('rc-sync'); if (se) syncLabel(se);
     var tab = root.querySelector('.rc-tab[data-tab="lista"]');
     if (tab) tab.textContent = 'Impegni (' + window.RicambiCount() + ')';
   }
@@ -432,7 +512,9 @@
       x.stato = 'ordinato';
       openWa(NUMERO_MAGAZZINO, msgMagazzino(x));
     }
-    var list = load(); list.push(x); save(list);
+    x.sede = mySede();
+    var list = load(); list.unshift(x); save(list);
+    sync();
     toast(sendWa ? 'Impegno salvato e inviato al magazzino' : 'Impegno salvato');
     var keepTipo = ui.tipo;
     ui.filtro = 'aperti';
@@ -442,10 +524,11 @@
   }
 
   function setStato(id, st) {
-    var list = load();
-    list.forEach(function (x) { if (x.id === id) { x.stato = st; (x.storia = x.storia || []).push({ stato: st, ts: new Date().toISOString() }); } });
+    var list = load(), changed = null;
+    list.forEach(function (x) { if (x.id === id) { x.stato = st; (x.storia = x.storia || []).push({ stato: st, ts: new Date().toISOString() }); changed = x; } });
     save(list);
     renderList();
+    if (changed) remote('PATCH', id, { stato: st, storia: changed.storia, updated_at: new Date().toISOString() });
   }
 
   function find(id) { return load().filter(function (x) { return x.id === id; })[0]; }
@@ -476,7 +559,7 @@
     if (act === 'wa-mag') { var x = find(id); if (x) { openWa(NUMERO_MAGAZZINO, msgMagazzino(x)); setStato(id, 'ordinato'); } return; }
     if (act === 'wa-cli') { var y = find(id); if (y) { openWa(y.cliente.cell, msgCliente(y)); setStato(id, 'avvisato'); } return; }
     if (act === 'del') {
-      if (window.confirm('Eliminare questo impegno?')) { save(load().filter(function (x) { return x.id !== id; })); renderList(); toast('Impegno eliminato'); }
+      if (window.confirm('Eliminare questo impegno?')) { save(load().filter(function (x) { return x.id !== id; })); renderList(); remote('DELETE', id).then(function (ok) { if (ok) toast('Impegno eliminato'); }); }
     }
   }
 
@@ -529,6 +612,7 @@
     if (!root) build(); else render();
     root.classList.add('open');
     root.scrollTop = 0;
+    sync();
     document.documentElement.style.overflow = 'hidden';
   }
   function close() {
@@ -543,6 +627,12 @@
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('open')) close(); });
+    // accesso: carica (e invia gli impegni creati prima del database, con la sede del dispositivo)
+    window.addEventListener('igauth:login', function () { sync(); });
+    window.addEventListener('igauth:sede', function () { save(load().filter(function (x) { return !isUuid(x.id); })); sync(); });
+    window.addEventListener('igauth:logout', function () { save(load().filter(function (x) { return !isUuid(x.id); })); setSyncState('idle'); refreshUI(); });
+    window.addEventListener('online', function () { sync(); });
+    if (window.IGAuth && window.IGAuth.ready()) sync();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

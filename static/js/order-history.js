@@ -22,14 +22,13 @@
 
   /* ---------- Supabase (fonte dati condivisa; localStorage = cache offline) ---------- */
 
-  var SB_URL = 'https://veirkdcidicngnbomgel.supabase.co';
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZlaXJrZGNpZGljbmduYm9tZ2VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwODU0OTAsImV4cCI6MjA5ODY2MTQ5MH0.kjrSrlCNIZg9B7luoMwttCFeQy3GhoN-XY_SEfBqfnE';
-  var SB_REST = SB_URL + '/rest/v1/ordini';
+  // Accesso e token: static/js/auth.js (window.IGAuth)
+  var SB_REST = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/ordini';
 
-  function sbEnabled() { return typeof window.fetch === 'function'; }
+  function sbEnabled() { return typeof window.fetch === 'function' && !!window.IGAuth && window.IGAuth.isLogged(); }
 
   function sbHeaders(extra) {
-    var h = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' };
+    var h = { 'Content-Type': 'application/json' };
     if (extra) for (var k in extra) h[k] = extra[k];
     return h;
   }
@@ -72,7 +71,7 @@
   var _syncing = false, _syncQueued = false;
 
   function pullRemote(pushedIds, cb) {
-    window.fetch(SB_REST + '?select=*&order=created_at.desc&limit=1000', { headers: sbHeaders() })
+    window.IGAuth.fetch(SB_REST + '?select=*&order=created_at.desc&limit=1000', { headers: sbHeaders() })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)); })
       .then(function (rows) {
         var remote = (rows || []).map(rowToOrder);
@@ -104,7 +103,7 @@
     if (pending.length) {
       // Invio in blocco (dal più vecchio) così l'ordine cronologico si conserva.
       var payload = pending.slice().reverse().map(orderToRow);
-      window.fetch(SB_REST, {
+      window.IGAuth.fetch(SB_REST, {
         method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify(payload)
       })
         .then(function (r) {
@@ -119,7 +118,7 @@
 
   function sbDelete(id, cb) {
     if (!sbEnabled()) { if (cb) cb(false); return; }
-    window.fetch(SB_REST + '?id=eq.' + encodeURIComponent(id), {
+    window.IGAuth.fetch(SB_REST + '?id=eq.' + encodeURIComponent(id), {
       method: 'DELETE', headers: sbHeaders({ Prefer: 'return=minimal' })
     })
       .then(function (r) { if (cb) cb(r.ok); })
@@ -128,7 +127,7 @@
 
   function sbClear(cb) {
     if (!sbEnabled()) { if (cb) cb(false); return; }
-    window.fetch(SB_REST + '?id=not.is.null', {
+    window.IGAuth.fetch(SB_REST + '?id=not.is.null', {
       method: 'DELETE', headers: sbHeaders({ Prefer: 'return=minimal' })
     })
       .then(function (r) { if (cb) cb(r.ok); })
@@ -373,9 +372,19 @@
       + '</div></div>';
   }
 
+  function visibleOrders() {
+    var all = loadOrders();
+    var A = window.IGAuth;
+    if (!A || A.isAdmin() || !A.sede()) return all;
+    var sede = A.sede();
+    return all.filter(function (o) { return ((o.customer || {}).sede || '') === sede; });
+  }
+
   function renderOrders() {
     var body = document.getElementById('oh-body');
-    var orders = loadOrders();
+    var orders = visibleOrders();
+    var clr = document.querySelector('#oh-overlay [data-act="clear"]');
+    if (clr) clr.style.display = (window.IGAuth && window.IGAuth.isAdmin()) ? '' : 'none';
     var badge = document.getElementById('oh-badge');
     if (badge) badge.textContent = orders.length;
     if (!body) return;
@@ -572,7 +581,7 @@
   }
 
   function exportExcel() {
-    var orders = loadOrders();
+    var orders = visibleOrders();
     var bytes = buildXlsx(orders);
     var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     var url = URL.createObjectURL(blob);
@@ -618,6 +627,7 @@
       }
       if (act === 'close') return close();
       if (act === 'clear') {
+        if (!(window.IGAuth && window.IGAuth.isAdmin())) return;
         if (confirm('Eliminare tutti gli ordini salvati (anche sul cloud)?')) {
           saveOrders([]);
           renderOrders();
@@ -644,6 +654,15 @@
 
     renderOrders();
     syncNow();   // migra eventuali ordini locali e carica quelli gia sul cloud
+
+    // accesso / uscita / cambio sede
+    window.addEventListener('igauth:login', function () { syncNow(); });
+    window.addEventListener('igauth:sede', function () { renderOrders(); });
+    window.addEventListener('igauth:logout', function () {
+      // tieni solo gli ordini non ancora inviati al DB; gli altri si riscaricano al prossimo accesso
+      saveOrders(loadOrders().filter(function (o) { return !isUuid(o.id); }));
+      renderOrders();
+    });
   }
 
   if (document.readyState === 'loading') {
