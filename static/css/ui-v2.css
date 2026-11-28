@@ -1,0 +1,46 @@
+/* Restyling catalogo: filtri a chip, sezioni, prezzo "da", barra carrello mobile */
+.catalog-col,.catalog-section{min-width:0}
+.chip-filters{display:flex;gap:8px;overflow-x:auto;flex:1 1 100%;min-width:0;max-width:100%;padding:2px 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chip-filters::-webkit-scrollbar{display:none}
+.chip-filter{flex:0 0 auto;border:1px solid #d2d2d7;background:#fff;color:#1d1d1f;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;transition:background .15s,color .15s}
+.chip-filter:hover{border-color:#86868b}
+.chip-filter.active{background:#1d1d1f;color:#fff;border-color:#1d1d1f}
+
+.cat-group{margin-top:22px}
+.cat-group:first-of-type{margin-top:8px}
+.cat-group-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #e5e5ea}
+.cat-group-title{font-size:20px;font-weight:700;letter-spacing:-.3px;margin:0}
+.cat-group-sub{font-size:12.5px;color:#6e6e73}
+
+.pc2-name-col{display:flex;flex-direction:column;min-width:0}
+.pc2-from{font-size:14px;font-weight:700;color:#1d1d1f;margin-top:3px}
+.pc2-save{display:table;margin-top:3px;white-space:nowrap;font-size:11.5px;font-weight:600;color:#0a7d32;background:#e8f6ec;border-radius:6px;padding:1px 6px;vertical-align:1px}
+
+/* stato: sfondo bianco per tutte, resta il badge; nuovi con bordo blu */
+.product-card2.on-request{background:#fff;border-color:#e5e5ea;border-top-color:var(--card-accent,#f59e0b)}
+.product-card2.is-new{border-color:#b9d6fb;box-shadow:0 2px 14px rgba(0,113,227,.10)}
+
+.mobile-cart-bar{display:none}
+
+@media (max-width:920px){
+  .cart-col .cart-empty{display:none}
+  .catalog-layout>.cart-col:has(.cart-empty){display:none}
+  .mobile-cart-bar{display:flex;position:fixed;left:12px;right:72px;bottom:12px;z-index:9990;background:#1d1d1f;color:#fff;border-radius:16px;padding:10px 10px 10px 16px;align-items:center;justify-content:space-between;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+  .mcb-info{display:flex;flex-direction:column;line-height:1.2}
+  .mcb-count{font-size:12px;opacity:.7}
+  .mcb-total{font-size:17px;font-weight:700}
+  .mcb-btn{background:#0A84FF;color:#fff;border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:15px;font-family:inherit;cursor:pointer}
+  .main{padding-bottom:96px!important}
+}
+
+@media (max-width:600px){
+  .logo-icon{display:none}
+  .logo-title{font-size:16px;white-space:nowrap}
+  .pc2-phone-wrap{width:56px!important;height:112px!important}
+  .pc2-specs+.pc2-specs{display:none}
+  /* Storico ordini: icona tonda invece del pulsante grande */
+  #oh-fab{right:12px!important;bottom:12px!important;width:50px;height:50px;padding:0!important;border-radius:50%!important;justify-content:center}
+  #oh-fab>span:first-child{font-size:0}
+  #oh-fab>span:first-child::before{content:"\1F558";font-size:22px}
+  #oh-fab .oh-badge{position:absolute;top:-3px;right:-3px;padding:0 5px!important;font-size:10px!important;min-width:0!important;line-height:16px}
+}
