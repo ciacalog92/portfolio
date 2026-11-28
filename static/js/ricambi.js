@@ -5,6 +5,7 @@
 
   var KEY = 'ricambi_impegni_v1';
   var KEY_PREFS = 'ricambi_prefs_v1';
+  var NUMERO_MAGAZZINO = '3471226485';
 
   var SEDI = ['Siena', 'Pisa', 'Torino', 'Brescia', 'Appia', 'Pescara', 'Roma Tuscolana', 'Roma Talenti',
     'Nardò', 'Maglie', 'Gallipoli', 'Lecce', 'Taranto'];
@@ -73,7 +74,7 @@
       '',
       'Ricambio: *' + x.pezzo + '*' + (x.qualita ? ' (' + x.qualita + ')' : ''),
       'Dispositivo: ' + x.modello + (x.colore ? ' · ' + x.colore : ''),
-      'Cliente: ' + x.cliente.nome + ' ' + x.cliente.cognome,
+      'Cliente: ' + x.cliente.cognome,
       x.note ? 'Note: ' + x.note : ''
     ].filter(function (l, i, a) { return l !== '' || (i > 0 && a[i - 1] !== ''); }).join('\n').trim();
   }
@@ -285,7 +286,7 @@
     root.setAttribute('data-tab', ui.tab);
     root.innerHTML = ''
       + '<div class="rc-top"><div class="rc-top-in"><button class="rc-back" data-act="close">‹ Listino</button>'
-      + '<span class="rc-top-title">Ordini ricambi</span><button class="rc-gear" data-act="settings">Numero magazzino</button></div></div>'
+      + '<span class="rc-top-title">Ordini ricambi</span><span class="rc-gear" style="cursor:default">Magazzino 347 122 6485</span></div></div>'
       + '<div class="rc-wrap">'
       + '<h1 class="rc-h1">Ordini ricambi. <span>Impegni per le riparazioni.</span></h1>'
       + '<p class="rc-lead">Registra il pezzo da ordinare, invialo al magazzino su WhatsApp e segui lo stato fino al ritiro del cliente.</p>'
@@ -328,7 +329,7 @@
     var pv = document.getElementById('rc-preview');
     if (pv) pv.textContent = msgMagazzino({
       data: x.data, sede: x.sede || '—', pezzo: x.pezzo || '…', qualita: x.qualita, modello: x.modello || '…', colore: x.colore,
-      cliente: { nome: x.cliente.nome || '…', cognome: x.cliente.cognome }, note: x.note
+      cliente: { nome: x.cliente.nome, cognome: x.cliente.cognome || '…' }, note: x.note
     });
     var sb = document.getElementById('rc-saldo');
     if (sb) {
@@ -355,7 +356,7 @@
     var p = prefs(); p.sede = x.sede; savePrefs(p);
     if (sendWa) {
       x.stato = 'ordinato';
-      openWa(p.magazzino, msgMagazzino(x));
+      openWa(NUMERO_MAGAZZINO, msgMagazzino(x));
     }
     var list = load(); list.push(x); save(list);
     toast(sendWa ? 'Impegno salvato e inviato al magazzino' : 'Impegno salvato');
@@ -400,14 +401,8 @@
     if (act === 'close') return close();
     if (act === 'save') return onSave(false);
     if (act === 'save-wa') return onSave(true);
-    if (act === 'settings') {
-      var p = prefs();
-      var n = window.prompt('Numero WhatsApp del magazzino (es. 333 123 4567).\nLascia vuoto per scegliere il contatto ogni volta.', p.magazzino || '');
-      if (n !== null) { p.magazzino = n.trim(); savePrefs(p); toast(p.magazzino ? 'Numero magazzino salvato' : 'Numero magazzino rimosso'); }
-      return;
-    }
     if (act === 'next') return setStato(id, b.getAttribute('data-next'));
-    if (act === 'wa-mag') { var x = find(id); if (x) { openWa(prefs().magazzino, msgMagazzino(x)); setStato(id, 'ordinato'); } return; }
+    if (act === 'wa-mag') { var x = find(id); if (x) { openWa(NUMERO_MAGAZZINO, msgMagazzino(x)); setStato(id, 'ordinato'); } return; }
     if (act === 'wa-cli') { var y = find(id); if (y) { openWa(y.cliente.cell, msgCliente(y)); setStato(id, 'avvisato'); } return; }
     if (act === 'del') {
       if (window.confirm('Eliminare questo impegno?')) { save(load().filter(function (x) { return x.id !== id; })); renderList(); toast('Impegno eliminato'); }
