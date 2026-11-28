@@ -92,8 +92,7 @@ body{-webkit-font-smoothing:antialiased;color:var(--ac-text)}
 .mobile-cart-bar{display:none}
 @media (max-width:920px){
   .cart-col .cart-empty{display:none}
-  .catalog-layout>.cart-col:has(.cart-empty){display:none}
-  .mobile-cart-bar{display:flex;position:fixed;left:12px;right:72px;bottom:12px;z-index:9990;background:rgba(29,29,31,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;border-radius:18px;padding:10px 10px 10px 18px;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .mobile-cart-bar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:9990;background:rgba(29,29,31,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;border-radius:18px;padding:10px 10px 10px 18px;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}
   .mcb-info{display:flex;flex-direction:column;line-height:1.2}
   .mcb-count{font-size:12px;opacity:.7}
   .mcb-total{font-size:17px;font-weight:600}
@@ -169,4 +168,24 @@ body{-webkit-font-smoothing:antialiased;color:var(--ac-text)}
 
 /* su computer lo storico sta nella colonna: niente pulsante galleggiante */
 @media (min-width:921px){#oh-fab{display:none!important}}
-@media (max-width:920px){.side-card{display:none}}
+/* telefono/tablet: storico come riga compatta in cima, niente icona galleggiante */
+@media (max-width:920px){
+  #oh-fab{display:none!important}
+  .side-info{display:none}
+  .side-history{margin-top:0;padding:12px 16px;border-radius:18px}
+  .cart:not(:empty)~.side-history,.cart~.btn-checkout~.side-history{margin-top:12px}
+  .side-ico{flex-basis:34px;height:34px}
+  .side-s{display:none}
+  .cart-sticky{display:flex;flex-direction:column}
+}
+/* telefono disegnato piu piccolo su mobile, cosi non esce dal suo spazio */
+@media (max-width:600px){
+  .ac-stage{height:200px!important;margin:10px 0 6px!important;overflow:visible}
+  .ac-phone{width:88px;height:178px;border-radius:22px;padding:3px}
+  .ac-screen{border-radius:19px;border-width:2.5px}
+  .ac-phone.di .ac-cam{top:10px;width:26px;height:8px}
+  .ac-phone.notch .ac-cam{top:6px;width:36px;height:9px}
+  .ac-phone.home{height:172px;border-radius:18px}
+  .ac-phone.home .ac-screen{height:calc(100% - 42px);margin-top:21px}
+  .ac-phone.home .ac-cam{width:13px;height:13px;bottom:5px}
+}
