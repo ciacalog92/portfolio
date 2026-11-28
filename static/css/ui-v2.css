@@ -189,7 +189,3 @@ body{-webkit-font-smoothing:antialiased;color:var(--ac-text)}
   .ac-phone.home .ac-screen{height:calc(100% - 42px);margin-top:21px}
   .ac-phone.home .ac-cam{width:13px;height:13px;bottom:5px}
 }
-
-/* riga Ordini ricambi */
-.side-ricambi .side-ico{background:#fff4e5;color:#bf4800}
-@media (max-width:920px){.side-history.side-ricambi{margin-top:10px}}
