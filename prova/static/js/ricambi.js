@@ -46,6 +46,62 @@
     }
   };
 
+  /* Codici modello Apple (A1234) -> dispositivo e modello. Se un codice non e in elenco
+     il modello si scrive a mano. */
+  var CODICI = {};
+  [
+    ['iPhone', 'iPhone 8', 'A1863 A1905 A1906'], ['iPhone', 'iPhone 8 Plus', 'A1864 A1897 A1898'],
+    ['iPhone', 'iPhone X', 'A1865 A1901 A1902'], ['iPhone', 'iPhone XR', 'A1984 A2105 A2106 A2108'],
+    ['iPhone', 'iPhone XS', 'A1920 A2097 A2098 A2100'], ['iPhone', 'iPhone XS Max', 'A1921 A2101 A2102 A2104'],
+    ['iPhone', 'iPhone 11', 'A2111 A2221 A2223'], ['iPhone', 'iPhone 11 Pro', 'A2160 A2215 A2217'],
+    ['iPhone', 'iPhone 11 Pro Max', 'A2161 A2218 A2220'], ['iPhone', 'iPhone SE 2020', 'A2275 A2296 A2298'],
+    ['iPhone', 'iPhone 12 Mini', 'A2176 A2398 A2399 A2400'], ['iPhone', 'iPhone 12', 'A2172 A2402 A2403 A2404'],
+    ['iPhone', 'iPhone 12 Pro', 'A2341 A2406 A2407 A2408'], ['iPhone', 'iPhone 12 Pro Max', 'A2342 A2410 A2411 A2412'],
+    ['iPhone', 'iPhone 13 Mini', 'A2481 A2626 A2628 A2629 A2630'], ['iPhone', 'iPhone 13', 'A2482 A2631 A2633 A2634 A2635'],
+    ['iPhone', 'iPhone 13 Pro', 'A2483 A2636 A2638 A2639 A2640'], ['iPhone', 'iPhone 13 Pro Max', 'A2484 A2641 A2643 A2644 A2645'],
+    ['iPhone', 'iPhone SE 2022', 'A2595 A2782 A2783 A2784 A2785'],
+    ['iPhone', 'iPhone 14', 'A2649 A2881 A2882 A2883 A2884'], ['iPhone', 'iPhone 14 Plus', 'A2632 A2885 A2886 A2887 A2888'],
+    ['iPhone', 'iPhone 14 Pro', 'A2650 A2889 A2890 A2891 A2892'], ['iPhone', 'iPhone 14 Pro Max', 'A2651 A2893 A2894 A2895 A2896'],
+    ['iPhone', 'iPhone 15', 'A2846 A3089 A3090 A3092'], ['iPhone', 'iPhone 15 Plus', 'A2847 A3093 A3094 A3096'],
+    ['iPhone', 'iPhone 15 Pro', 'A2848 A3101 A3102 A3104'], ['iPhone', 'iPhone 15 Pro Max', 'A2849 A3105 A3106 A3108'],
+    ['iPhone', 'iPhone 16', 'A3081 A3286 A3287 A3288'], ['iPhone', 'iPhone 16 Plus', 'A3082 A3289 A3290 A3291'],
+    ['iPhone', 'iPhone 16 Pro', 'A3083 A3292 A3293 A3294'], ['iPhone', 'iPhone 16 Pro Max', 'A3084 A3295 A3296 A3297'],
+
+    ['iPad', 'iPad (5ª gen, 2017)', 'A1822 A1823'], ['iPad', 'iPad (6ª gen, 2018)', 'A1893 A1954'],
+    ['iPad', 'iPad (7ª gen, 2019)', 'A2197 A2198 A2200'], ['iPad', 'iPad (8ª gen, 2020)', 'A2270 A2428 A2429 A2430'],
+    ['iPad', 'iPad (9ª gen, 2021)', 'A2602 A2603 A2604 A2605'], ['iPad', 'iPad (10ª gen, 2022)', 'A2696 A2757 A2777'],
+    ['iPad', 'iPad mini 4 (2015)', 'A1538 A1550'], ['iPad', 'iPad mini (5ª gen, 2019)', 'A2124 A2125 A2126 A2133'],
+    ['iPad', 'iPad mini (6ª gen, 2021)', 'A2567 A2568 A2569'],
+    ['iPad', 'iPad Air 2 (2014)', 'A1566 A1567'], ['iPad', 'iPad Air (3ª gen, 2019)', 'A2123 A2152 A2153 A2154'],
+    ['iPad', 'iPad Air (4ª gen, 2020)', 'A2072 A2316 A2324 A2325'], ['iPad', 'iPad Air (5ª gen, M1, 2022)', 'A2588 A2589 A2591'],
+    ['iPad', 'iPad Air 11" M2 (2024)', 'A2902 A2903 A2904'], ['iPad', 'iPad Air 13" M2 (2024)', 'A2898 A2899 A2900'],
+    ['iPad', 'iPad Pro 12,9" (1ª gen, 2015)', 'A1584 A1652'], ['iPad', 'iPad Pro 9,7" (2016)', 'A1673 A1674 A1675'],
+    ['iPad', 'iPad Pro 10,5" (2017)', 'A1701 A1709 A1852'], ['iPad', 'iPad Pro 12,9" (2ª gen, 2017)', 'A1670 A1671 A1821'],
+    ['iPad', 'iPad Pro 11" (1ª gen, 2018)', 'A1934 A1979 A1980 A2013'], ['iPad', 'iPad Pro 12,9" (3ª gen, 2018)', 'A1876 A1895 A1983 A2014'],
+    ['iPad', 'iPad Pro 11" (2ª gen, 2020)', 'A2068 A2228 A2230 A2231'], ['iPad', 'iPad Pro 12,9" (4ª gen, 2020)', 'A2069 A2229 A2232 A2233'],
+    ['iPad', 'iPad Pro 11" (3ª gen, M1, 2021)', 'A2301 A2377 A2459 A2460'], ['iPad', 'iPad Pro 12,9" (5ª gen, M1, 2021)', 'A2378 A2379 A2461 A2462'],
+    ['iPad', 'iPad Pro 11" (4ª gen, M2, 2022)', 'A2435 A2759 A2761 A2762'], ['iPad', 'iPad Pro 12,9" (6ª gen, M2, 2022)', 'A2436 A2437 A2764 A2766'],
+    ['iPad', 'iPad Pro 11" M4 (2024)', 'A2836 A2837 A3006'], ['iPad', 'iPad Pro 13" M4 (2024)', 'A2925 A2926 A3007'],
+
+    ['MacBook', 'MacBook 12" (2015)', 'A1534'],
+    ['MacBook', 'MacBook Air 11" (2010-2015)', 'A1370 A1465'], ['MacBook', 'MacBook Air 13" (2010-2017)', 'A1369 A1466'],
+    ['MacBook', 'MacBook Air 13" Retina (2018)', 'A1932'], ['MacBook', 'MacBook Air 13" Retina (2020, Intel)', 'A2179'],
+    ['MacBook', 'MacBook Air 13" M1 (2020)', 'A2337'], ['MacBook', 'MacBook Air 13" M2 (2022)', 'A2681'],
+    ['MacBook', 'MacBook Air 15" M2 (2023)', 'A2941'], ['MacBook', 'MacBook Air 13" M3 (2024)', 'A3113'],
+    ['MacBook', 'MacBook Air 15" M3 (2024)', 'A3114'], ['MacBook', 'MacBook Air 13" M4 (2025)', 'A3240'],
+    ['MacBook', 'MacBook Air 15" M4 (2025)', 'A3241'],
+    ['MacBook', 'MacBook Pro 13" Retina (2012-2015)', 'A1425 A1502'], ['MacBook', 'MacBook Pro 15" Retina (2012-2015)', 'A1398'],
+    ['MacBook', 'MacBook Pro 13" (2016-2017, 2 porte)', 'A1708'], ['MacBook', 'MacBook Pro 13" Touch Bar (2016-2019)', 'A1706 A1989 A2159'],
+    ['MacBook', 'MacBook Pro 15" Touch Bar (2016-2019)', 'A1707 A1990'], ['MacBook', 'MacBook Pro 16" (2019, Intel)', 'A2141'],
+    ['MacBook', 'MacBook Pro 13" (2020, Intel)', 'A2251 A2289'], ['MacBook', 'MacBook Pro 13" M1 (2020)', 'A2338'],
+    ['MacBook', 'MacBook Pro 14" M1 Pro/Max (2021)', 'A2442'], ['MacBook', 'MacBook Pro 16" M1 Pro/Max (2021)', 'A2485'],
+    ['MacBook', 'MacBook Pro 14" M2 Pro/Max (2023)', 'A2779'], ['MacBook', 'MacBook Pro 16" M2 Pro/Max (2023)', 'A2780'],
+    ['MacBook', 'MacBook Pro 14" M3 (2023)', 'A2918'], ['MacBook', 'MacBook Pro 14" M3 Pro/Max (2023)', 'A2992'],
+    ['MacBook', 'MacBook Pro 16" M3 Pro/Max (2023)', 'A2991']
+  ].forEach(function (r) { r[2].split(' ').forEach(function (c) { CODICI[c] = [r[0], r[1]]; }); });
+  /* A1932 copre Air Retina 2018 e 2019; A2338 copre MacBook Pro 13" M1 (2020) e M2 (2022) */
+  var CODICI_NOTA = { A1932: 'anche 2019', A2338: 'anche M2 (2022)' };
+
   var STATI = [
     { id: 'da_ordinare', label: 'Da ordinare', color: '#86868b', bg: '#f0f0f2' },
     { id: 'ordinato', label: 'Ordinato', color: '#0071e3', bg: '#e8f1fc' },
@@ -133,6 +189,7 @@
       + '.rc-seg{display:flex;gap:4px;background:#f0f0f2;border-radius:12px;padding:3px;margin-bottom:12px}'
       + '.rc-seg button{flex:1;border:0;background:none;border-radius:10px;padding:9px 6px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;color:#1d1d1f}'
       + '.rc-seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}'
+      + '.rc-hint{font-size:12px;color:#86868b;min-height:0}.rc-hint:empty{display:none}.rc-hint.ok{color:#0a7d32;font-weight:500}'
       + '.rc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}'
       + '.rc-chip{border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:#1d1d1f}'
       + '.rc-chip.on{background:#1d1d1f;border-color:#1d1d1f;color:#fff}'
@@ -214,7 +271,7 @@
       + '<div class="rc-seg" data-seg="tipo">' + Object.keys(TIPI).map(function (k) { return '<button type="button" data-tipo="' + k + '" class="' + (k === ui.tipo ? 'on' : '') + '">' + k + '</button>'; }).join('') + '</div>'
       + '<div class="rc-f"><label for="rc-modello">Modello</label><input id="rc-modello" list="rc-modelli" placeholder="Scrivi o scegli dall\'elenco" autocomplete="off">'
       + '<datalist id="rc-modelli">' + t.modelli.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></div>'
-      + '<div class="rc-f"><label for="rc-codice">Codice modello <span style="color:#86868b">(sul retro o nelle impostazioni, es. A2337)</span></label><input id="rc-codice" placeholder="A0000" maxlength="5" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.06em"></div>'
+      + '<div class="rc-f"><label for="rc-codice">Codice modello <span style="color:#86868b">(sul retro o nelle impostazioni, es. A2337)</span></label><input id="rc-codice" placeholder="A0000" maxlength="5" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.06em"><div class="rc-hint" id="rc-codice-hint"></div></div>'
       + '<div class="rc-sec">Ricambio da ordinare</div>'
       + '<div class="rc-chips" id="rc-pezzi">' + t.pezzi.map(function (pz) { return '<button type="button" class="rc-chip" data-pezzo="' + esc(pz) + '">' + esc(pz) + '</button>'; }).join('') + '</div>'
       + '<div class="rc-row"><div class="rc-f"><label for="rc-pezzo">Pezzo</label><input id="rc-pezzo" placeholder="Es. Display"></div>'
@@ -398,11 +455,8 @@
     if (!b || !root.contains(b)) return;
     var act = b.getAttribute('data-act');
     if (b.hasAttribute('data-tipo')) {
-      ui.tipo = b.getAttribute('data-tipo');
-      var keep = { nome: val('rc-nome'), cognome: val('rc-cognome'), cell: val('rc-cell'), acconto: val('rc-acconto'), totale: val('rc-totale'), note: val('rc-note'), data: val('rc-data') };
-      render();
-      Object.keys(keep).forEach(function (k) { var el = document.getElementById('rc-' + k); if (el && keep[k]) el.value = keep[k]; });
-      updatePreview();
+      var nt = b.getAttribute('data-tipo');
+      if (nt !== ui.tipo) setTipo(nt, true);
       return;
     }
     if (b.hasAttribute('data-pezzo')) {
@@ -426,7 +480,43 @@
     }
   }
 
+  var FIELDS = ['modello', 'codice', 'pezzo', 'qualita', 'colore', 'nome', 'cognome', 'cell', 'acconto', 'totale', 'note', 'data'];
+  function setTipo(t, manual) {
+    var keep = {};
+    FIELDS.forEach(function (k) { keep[k] = val('rc-' + k); });
+    if (manual) { keep.modello = ''; keep.pezzo = ''; ui.autoModel = ''; }
+    ui.tipo = t;
+    render();
+    FIELDS.forEach(function (k) { var el = document.getElementById('rc-' + k); if (el && keep[k]) el.value = keep[k]; });
+    var pz = val('rc-pezzo');
+    root.querySelectorAll('#rc-pezzi .rc-chip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-pezzo') === pz); });
+    if (!manual) riconosci(); else updatePreview();
+  }
+
+  function riconosci() {
+    var el = document.getElementById('rc-codice');
+    var h = document.getElementById('rc-codice-hint');
+    var c = el.value.trim().toUpperCase();
+    var mm = document.getElementById('rc-modello');
+    if (ui.autoModel && mm.value.trim() === ui.autoModel && !CODICI[c]) { mm.value = ''; ui.autoModel = ''; }
+    if (!/^A\d{4}$/.test(c)) { h.textContent = ''; h.className = 'rc-hint'; updatePreview(); return; }
+    var hit = CODICI[c];
+    if (!hit) { h.textContent = 'Codice non in elenco: scrivi il modello a mano'; h.className = 'rc-hint'; updatePreview(); return; }
+    if (hit[0] !== ui.tipo) {
+      setTipo(hit[0], false);
+      var ce = document.getElementById('rc-codice'); ce.focus(); try { ce.setSelectionRange(ce.value.length, ce.value.length); } catch (er) {}
+      return;
+    }
+    var m = document.getElementById('rc-modello');
+    var cur = m.value.trim();
+    if (!cur || cur === ui.autoModel) { m.value = hit[1]; ui.autoModel = hit[1]; m.parentNode.classList.remove('err'); }
+    h.textContent = '✓ ' + hit[0] + ' · ' + hit[1] + (CODICI_NOTA[c] ? ' (' + CODICI_NOTA[c] + ')' : '');
+    h.className = 'rc-hint ok';
+    updatePreview();
+  }
+
   function onInput(e) {
+    if (e.target.id === 'rc-codice' && e.type === 'input') { riconosci(); return; }
     if (e.target.id === 'rc-q') { ui.q = e.target.value; var pos = e.target.selectionStart; renderList(); var q = document.getElementById('rc-q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (er) {} return; }
     if (e.target.closest('.rc-form')) {
       if (e.target.parentNode.classList.contains('err') && e.target.value.trim()) e.target.parentNode.classList.remove('err');
