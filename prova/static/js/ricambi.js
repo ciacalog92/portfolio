@@ -7,9 +7,6 @@
   var KEY_PREFS = 'ricambi_prefs_v1';
   var NUMERO_MAGAZZINO = '3471226485';
 
-  var SEDI = ['Siena', 'Pisa', 'Torino', 'Brescia', 'Appia', 'Pescara', 'Roma Tuscolana', 'Roma Talenti',
-    'Nardò', 'Maglie', 'Gallipoli', 'Lecce', 'Taranto'];
-
   var TIPI = {
     iPhone: {
       modelli: ['iPhone 8', 'iPhone 8 Plus', 'iPhone X', 'iPhone XR', 'iPhone XS', 'iPhone XS Max', 'iPhone SE 2020', 'iPhone SE 2022',
@@ -20,14 +17,31 @@
       pezzi: ['Display', 'Batteria', 'Connettore di ricarica', 'Back cover', 'Fotocamera posteriore', 'Fotocamera frontale', 'Vetro fotocamera', 'Altoparlante', 'Tasti / flex']
     },
     iPad: {
-      modelli: ['iPad 9ª gen', 'iPad 10ª gen', 'iPad A16', 'iPad mini 6', 'iPad mini 7', 'iPad Air 4', 'iPad Air 5', 'iPad Air 11" M2', 'iPad Air 13" M2',
-        'iPad Air 11" M3', 'iPad Air 13" M3', 'iPad Pro 11" (3ª gen)', 'iPad Pro 11" (4ª gen)', 'iPad Pro 12,9" (5ª gen)', 'iPad Pro 12,9" (6ª gen)',
-        'iPad Pro 11" M4', 'iPad Pro 13" M4'],
+      modelli: [
+        'iPad (1ª gen, 2010)', 'iPad 2 (2011)', 'iPad (3ª gen, 2012)', 'iPad (4ª gen, 2012)', 'iPad (5ª gen, 2017)', 'iPad (6ª gen, 2018)',
+        'iPad (7ª gen, 2019)', 'iPad (8ª gen, 2020)', 'iPad (9ª gen, 2021)', 'iPad (10ª gen, 2022)', 'iPad A16 (11ª gen, 2025)',
+        'iPad mini (1ª gen, 2012)', 'iPad mini 2 (2013)', 'iPad mini 3 (2014)', 'iPad mini 4 (2015)', 'iPad mini (5ª gen, 2019)',
+        'iPad mini (6ª gen, 2021)', 'iPad mini A17 Pro (7ª gen, 2024)',
+        'iPad Air (1ª gen, 2013)', 'iPad Air 2 (2014)', 'iPad Air (3ª gen, 2019)', 'iPad Air (4ª gen, 2020)', 'iPad Air (5ª gen, M1, 2022)',
+        'iPad Air 11" M2 (2024)', 'iPad Air 13" M2 (2024)', 'iPad Air 11" M3 (2025)', 'iPad Air 13" M3 (2025)',
+        'iPad Pro 12,9" (1ª gen, 2015)', 'iPad Pro 9,7" (2016)', 'iPad Pro 10,5" (2017)', 'iPad Pro 12,9" (2ª gen, 2017)',
+        'iPad Pro 11" (1ª gen, 2018)', 'iPad Pro 12,9" (3ª gen, 2018)', 'iPad Pro 11" (2ª gen, 2020)', 'iPad Pro 12,9" (4ª gen, 2020)',
+        'iPad Pro 11" (3ª gen, M1, 2021)', 'iPad Pro 12,9" (5ª gen, M1, 2021)', 'iPad Pro 11" (4ª gen, M2, 2022)', 'iPad Pro 12,9" (6ª gen, M2, 2022)',
+        'iPad Pro 11" M4 (2024)', 'iPad Pro 13" M4 (2024)', 'iPad Pro 11" M5 (2025)', 'iPad Pro 13" M5 (2025)'],
       pezzi: ['Display', 'Vetro / touch', 'Batteria', 'Connettore di ricarica', 'Fotocamera', 'Tasti / flex']
     },
     MacBook: {
-      modelli: ['MacBook Air 13" M1', 'MacBook Air 13" M2', 'MacBook Air 15" M2', 'MacBook Air 13" M3', 'MacBook Air 15" M3', 'MacBook Air 13" M4', 'MacBook Air 15" M4',
-        'MacBook Pro 13" M1', 'MacBook Pro 13" M2', 'MacBook Pro 14" M1 Pro/Max', 'MacBook Pro 14" M3', 'MacBook Pro 14" M4', 'MacBook Pro 16" M1 Pro/Max', 'MacBook Pro 16" M3 Pro/Max', 'MacBook Pro 16" M4 Pro/Max'],
+      modelli: [
+        'MacBook 12" (2015)', 'MacBook 12" (2016)', 'MacBook 12" (2017)',
+        'MacBook Air 11" (2010-2015)', 'MacBook Air 13" (2010-2017)', 'MacBook Air 13" Retina (2018)', 'MacBook Air 13" Retina (2019)',
+        'MacBook Air 13" Retina (2020, Intel)', 'MacBook Air 13" M1 (2020)', 'MacBook Air 13" M2 (2022)', 'MacBook Air 15" M2 (2023)',
+        'MacBook Air 13" M3 (2024)', 'MacBook Air 15" M3 (2024)', 'MacBook Air 13" M4 (2025)', 'MacBook Air 15" M4 (2025)',
+        'MacBook Pro 13" Retina (2012-2015)', 'MacBook Pro 15" Retina (2012-2015)', 'MacBook Pro 13" (2016-2017, 2 porte)',
+        'MacBook Pro 13" Touch Bar (2016-2019)', 'MacBook Pro 15" Touch Bar (2016-2019)', 'MacBook Pro 16" (2019, Intel)',
+        'MacBook Pro 13" (2020, Intel)', 'MacBook Pro 13" M1 (2020)', 'MacBook Pro 13" M2 (2022)',
+        'MacBook Pro 14" M1 Pro/Max (2021)', 'MacBook Pro 16" M1 Pro/Max (2021)', 'MacBook Pro 14" M2 Pro/Max (2023)', 'MacBook Pro 16" M2 Pro/Max (2023)',
+        'MacBook Pro 14" M3 (2023)', 'MacBook Pro 14" M3 Pro/Max (2023)', 'MacBook Pro 16" M3 Pro/Max (2023)',
+        'MacBook Pro 14" M4 (2024)', 'MacBook Pro 14" M4 Pro/Max (2024)', 'MacBook Pro 16" M4 Pro/Max (2024)', 'MacBook Pro 14" M5 (2025)'],
       pezzi: ['Display', 'Batteria', 'Tastiera', 'Trackpad', 'Top case', 'Scheda madre', 'Ventola', 'Caricatore']
     }
   };
@@ -70,18 +84,16 @@
     return [
       '🔧 *ORDINE RICAMBIO*',
       'Data: ' + fmtDate(x.data),
-      'Sede: ' + x.sede,
       '',
       'Ricambio: *' + x.pezzo + '*' + (x.qualita ? ' (' + x.qualita + ')' : ''),
-      'Dispositivo: ' + x.modello + (x.colore ? ' · ' + x.colore : ''),
+      'Dispositivo: ' + [x.modello, x.codice, x.colore].filter(Boolean).join(' · '),
       'Cliente: ' + x.cliente.cognome,
       x.note ? 'Note: ' + x.note : ''
     ].filter(function (l, i, a) { return l !== '' || (i > 0 && a[i - 1] !== ''); }).join('\n').trim();
   }
   function msgCliente(x) {
-    return 'Buongiorno ' + x.cliente.nome + ', la informiamo che il ricambio per il suo ' + x.modello +
-      ' (' + x.pezzo.toLowerCase() + ') è arrivato presso la nostra sede di ' + x.sede +
-      '. Può passare per la riparazione. Grazie!';
+    return 'Buongiorno ' + x.cliente.nome + ', la informiamo che il ricambio per il suo ' + (x.modello || 'dispositivo') +
+      ' (' + x.pezzo.toLowerCase() + ') è arrivato in negozio. Può passare per la riparazione. Grazie!';
   }
   function openWa(number, text) {
     var url = 'https://wa.me/' + (number ? phoneIntl(number) : '') + '?text=' + encodeURIComponent(text);
@@ -143,7 +155,7 @@
       + '.rc-item.closed{opacity:.6}'
       + '.rc-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}'
       + '.rc-badge{font-size:11px;font-weight:600;border-radius:980px;padding:3px 10px;white-space:nowrap}'
-      + '.rc-age{font-size:11px;color:#86868b;margin-top:4px}.rc-age.late{color:#e30000;font-weight:600}'
+      + '.rc-age{font-size:11px;color:#86868b;margin-top:4px}'
       + '.rc-pezzo{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.2}'
       + '.rc-modello{font-size:13px;color:#6e6e73;margin-top:2px}'
       + '.rc-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:13px;border-top:1px solid #f0f0f2;padding-top:10px}'
@@ -162,7 +174,7 @@
       + '.rc-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}'
       + '@media (max-width:900px){.rc-grid{grid-template-columns:1fr}.rc-form{position:static}.rc-tabs{display:flex}'
       + '#rc-root[data-tab="nuovo"] .rc-listcol{display:none}#rc-root[data-tab="lista"] .rc-formcol{display:none}}'
-      + '@media (max-width:600px){.rc-top-in{padding:0 16px}.rc-wrap{padding:20px 16px 60px}.rc-h1{font-size:30px}.rc-card{padding:20px 18px}'
+      + '@media (max-width:600px){.rc-top-in{padding:0 16px}.rc-gear{display:none}.rc-wrap{padding:20px 16px 60px}.rc-h1{font-size:30px}.rc-card{padding:20px 18px}'
       + '.rc-search{flex:1 1 100%}.rc-items{grid-template-columns:1fr}.rc-list-head h2{font-size:24px}}';
     var st = document.createElement('style');
     st.id = 'rc-style';
@@ -196,13 +208,13 @@
   function formHtml() {
     var p = prefs();
     var t = TIPI[ui.tipo];
-    var sedeOpts = SEDI.map(function (s) { return '<option' + (p.sede === s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('');
     return ''
       + '<div class="rc-card rc-form"><h2>Nuovo impegno</h2>'
       + '<div class="rc-sec">Dispositivo</div>'
       + '<div class="rc-seg" data-seg="tipo">' + Object.keys(TIPI).map(function (k) { return '<button type="button" data-tipo="' + k + '" class="' + (k === ui.tipo ? 'on' : '') + '">' + k + '</button>'; }).join('') + '</div>'
-      + '<div class="rc-f"><label for="rc-modello">Modello</label><input id="rc-modello" list="rc-modelli" placeholder="Es. ' + esc(t.modelli[Math.min(18, t.modelli.length - 1)]) + '" autocomplete="off">'
+      + '<div class="rc-f"><label for="rc-modello">Modello</label><input id="rc-modello" list="rc-modelli" placeholder="Scrivi o scegli dall\'elenco" autocomplete="off">'
       + '<datalist id="rc-modelli">' + t.modelli.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></div>'
+      + '<div class="rc-f"><label for="rc-codice">Codice modello <span style="color:#86868b">(sul retro o nelle impostazioni, es. A2337)</span></label><input id="rc-codice" placeholder="A0000" maxlength="5" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.06em"></div>'
       + '<div class="rc-sec">Ricambio da ordinare</div>'
       + '<div class="rc-chips" id="rc-pezzi">' + t.pezzi.map(function (pz) { return '<button type="button" class="rc-chip" data-pezzo="' + esc(pz) + '">' + esc(pz) + '</button>'; }).join('') + '</div>'
       + '<div class="rc-row"><div class="rc-f"><label for="rc-pezzo">Pezzo</label><input id="rc-pezzo" placeholder="Es. Display"></div>'
@@ -217,8 +229,7 @@
       + '<div class="rc-f"><label for="rc-totale">Preventivo totale (€)</label><input id="rc-totale" type="number" inputmode="decimal" min="0" step="1" placeholder="facoltativo"></div></div>'
       + '<div class="rc-money" id="rc-saldo" style="display:none"><span>Saldo al ritiro</span><b></b></div>'
       + '<div class="rc-sec">Altro</div>'
-      + '<div class="rc-row"><div class="rc-f"><label for="rc-data">Data</label><input id="rc-data" type="date" value="' + today() + '"></div>'
-      + '<div class="rc-f"><label for="rc-sede">Sede</label><select id="rc-sede">' + sedeOpts + '</select></div></div>'
+      + '<div class="rc-f"><label for="rc-data">Data</label><input id="rc-data" type="date" value="' + today() + '"></div>'
       + '<div class="rc-f"><label for="rc-note">Note</label><textarea id="rc-note" placeholder="Es. riparazione urgente, cliente richiama"></textarea></div>'
       + '<div class="rc-preview-lbl">Messaggio per il magazzino</div><div class="rc-preview" id="rc-preview"></div>'
       + '<button type="button" class="rc-btn rc-btn-wa" data-act="save-wa">' + waIcon() + 'Salva e invia al magazzino</button>'
@@ -234,7 +245,6 @@
     var s = stato(x.stato);
     var idx = STATI.indexOf(s);
     var age = daysSince(x.data);
-    var late = (x.stato === 'da_ordinare' || x.stato === 'ordinato') && age >= 7;
     var saldo = x.totale ? Math.max(0, x.totale - (x.acconto || 0)) : null;
     var next = { da_ordinare: ['ordinato', 'Segna ordinato'], ordinato: ['arrivato', 'Segna arrivato'], avvisato: ['chiuso', 'Segna ritirato'] }[x.stato];
     var actions = '';
@@ -245,17 +255,17 @@
     return ''
       + '<article class="rc-item' + (x.stato === 'chiuso' ? ' closed' : '') + '">'
       + '<div class="rc-item-top"><div><div class="rc-pezzo">' + esc(x.pezzo) + (x.qualita ? ' <span style="font-weight:400;color:#86868b;font-size:14px">· ' + esc(x.qualita) + '</span>' : '') + '</div>'
-      + '<div class="rc-modello">' + esc(x.modello) + (x.colore ? ' · ' + esc(x.colore) : '') + '</div></div>'
+      + '<div class="rc-modello">' + esc([x.modello, x.codice, x.colore].filter(Boolean).join(' · ')) + '</div></div>'
       + '<div style="text-align:right"><span class="rc-badge" style="color:' + s.color + ';background:' + s.bg + '">' + s.label + '</span>'
-      + '<div class="rc-age' + (late ? ' late' : '') + '">' + (age === 0 ? 'oggi' : age === 1 ? 'ieri' : age + ' giorni fa') + '</div></div></div>'
+      + '<div class="rc-age">' + (age === 0 ? 'oggi' : age === 1 ? 'ieri' : age + ' giorni fa') + '</div></div></div>'
       + '<div class="rc-steps">' + STATI.slice(0, 5).map(function (st, i) { return '<span class="rc-step' + (i <= idx ? ' on' : '') + '" style="--c:' + s.color + '"></span>'; }).join('') + '</div>'
       + '<dl class="rc-meta">'
       + '<div><dt>Cliente</dt><dd>' + esc(x.cliente.nome + ' ' + x.cliente.cognome) + '</dd></div>'
       + '<div><dt>Cellulare</dt><dd>' + (x.cliente.cell ? '<a href="tel:' + esc(x.cliente.cell.replace(/\s/g, '')) + '">' + esc(x.cliente.cell) + '</a>' : '—') + '</dd></div>'
       + '<div><dt>Acconto</dt><dd>' + (x.acconto ? euro(x.acconto) : '—') + '</dd></div>'
-      + '<div><dt>' + (saldo != null ? 'Saldo al ritiro' : 'Sede') + '</dt><dd>' + (saldo != null ? euro(saldo) : esc(x.sede)) + '</dd></div>'
+      + '<div><dt>Saldo al ritiro</dt><dd>' + (saldo != null ? euro(saldo) : '—') + '</dd></div>'
       + '<div><dt>Data</dt><dd>' + fmtDate(x.data) + '</dd></div>'
-      + (saldo != null ? '<div><dt>Sede</dt><dd>' + esc(x.sede) + '</dd></div>' : '<div><dt>Dispositivo</dt><dd>' + esc(x.tipo) + '</dd></div>')
+      + '<div><dt>Dispositivo</dt><dd>' + esc(x.tipo) + '</dd></div>'
       + '</dl>'
       + (x.note ? '<div class="rc-note">' + esc(x.note) + '</div>' : '')
       + '<div class="rc-actions">' + actions + '</div>'
@@ -270,7 +280,7 @@
     var q = ui.q.toLowerCase();
     var list = all.filter(function (x) {
       var okF = ui.filtro === 'tutti' || (ui.filtro === 'aperti' ? x.stato !== 'chiuso' : x.stato === ui.filtro);
-      var hay = [x.pezzo, x.modello, x.cliente.nome, x.cliente.cognome, x.cliente.cell, x.sede, x.note].join(' ').toLowerCase();
+      var hay = [x.pezzo, x.modello, x.codice, x.cliente.nome, x.cliente.cognome, x.cliente.cell, x.note].join(' ').toLowerCase();
       return okF && (!q || hay.indexOf(q) >= 0);
     }).sort(function (a, b) { return (b.data + b.created).localeCompare(a.data + a.created); });
     var filters = [['aperti', 'Aperti'], ['da_ordinare', 'Da ordinare'], ['ordinato', 'Ordinati'], ['arrivato', 'Arrivati'], ['avvisato', 'Avvisati'], ['chiuso', 'Ritirati'], ['tutti', 'Tutti']];
@@ -310,9 +320,9 @@
       id: uid(),
       created: new Date().toISOString(),
       data: val('rc-data') || today(),
-      sede: val('rc-sede'),
       tipo: ui.tipo,
       modello: val('rc-modello'),
+      codice: val('rc-codice').toUpperCase(),
       pezzo: val('rc-pezzo'),
       qualita: val('rc-qualita'),
       colore: val('rc-colore'),
@@ -328,7 +338,7 @@
     var x = readForm();
     var pv = document.getElementById('rc-preview');
     if (pv) pv.textContent = msgMagazzino({
-      data: x.data, sede: x.sede || '—', pezzo: x.pezzo || '…', qualita: x.qualita, modello: x.modello || '…', colore: x.colore,
+      data: x.data, pezzo: x.pezzo || '…', qualita: x.qualita, modello: x.modello || (x.codice ? '' : '…'), codice: x.codice, colore: x.colore,
       cliente: { nome: x.cliente.nome, cognome: x.cliente.cognome || '…' }, note: x.note
     });
     var sb = document.getElementById('rc-saldo');
@@ -340,20 +350,27 @@
 
   function validate() {
     var ok = true;
-    ['rc-modello', 'rc-pezzo', 'rc-nome', 'rc-cell'].forEach(function (id) {
+    var codiceEl = document.getElementById('rc-codice');
+    var codice = codiceEl.value.trim().toUpperCase();
+    ['rc-pezzo', 'rc-nome', 'rc-cell'].forEach(function (id) {
       var el = document.getElementById(id);
       var bad = !el.value.trim();
       el.parentNode.classList.toggle('err', bad);
       if (bad) ok = false;
     });
-    if (!ok) toast('Compila modello, pezzo, nome e cellulare');
+    var noModel = !val('rc-modello') && !codice;
+    document.getElementById('rc-modello').parentNode.classList.toggle('err', noModel);
+    if (noModel) ok = false;
+    var badCodice = codice && !/^A\d{4}$/.test(codice);
+    codiceEl.parentNode.classList.toggle('err', !!badCodice);
+    if (!ok) toast('Compila modello (o codice), pezzo, nome e cellulare');
+    else if (badCodice) { ok = false; toast('Il codice modello è una A seguita da 4 cifre, es. A2337'); }
     return ok;
   }
 
   function onSave(sendWa) {
     if (!validate()) return;
     var x = readForm();
-    var p = prefs(); p.sede = x.sede; savePrefs(p);
     if (sendWa) {
       x.stato = 'ordinato';
       openWa(NUMERO_MAGAZZINO, msgMagazzino(x));
@@ -382,7 +399,7 @@
     var act = b.getAttribute('data-act');
     if (b.hasAttribute('data-tipo')) {
       ui.tipo = b.getAttribute('data-tipo');
-      var keep = { nome: val('rc-nome'), cognome: val('rc-cognome'), cell: val('rc-cell'), acconto: val('rc-acconto'), totale: val('rc-totale'), note: val('rc-note'), data: val('rc-data'), sede: val('rc-sede') };
+      var keep = { nome: val('rc-nome'), cognome: val('rc-cognome'), cell: val('rc-cell'), acconto: val('rc-acconto'), totale: val('rc-totale'), note: val('rc-note'), data: val('rc-data') };
       render();
       Object.keys(keep).forEach(function (k) { var el = document.getElementById('rc-' + k); if (el && keep[k]) el.value = keep[k]; });
       updatePreview();
