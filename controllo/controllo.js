@@ -19,6 +19,11 @@
   function todayISO() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
   function days(iso) { if (!iso) return 0; return Math.max(0, Math.floor((new Date(todayISO()) - new Date(String(iso).slice(0, 10))) / 86400000)); }
   function isOpen(x) { return x.stato !== 'chiuso'; }
+  function pezziOf(x) {
+    if (x.pezzi && x.pezzi.length) return x.pezzi;
+    return x.pezzo ? [{ pezzo: x.pezzo, qualita: x.qualita || '', colore: x.colore || '' }] : [];
+  }
+  function pezziTesto(x, sep) { return pezziOf(x).map(function (p) { return [p.pezzo, p.qualita, p.colore].filter(Boolean).join(' · '); }).join(sep); }
   function msg(t) { var m = $('msg'); m.textContent = t || ''; m.classList.toggle('show', !!t); }
 
   /* ---------- periodo ---------- */
@@ -135,7 +140,7 @@
     return data.impegni.filter(bySede).filter(function (x) {
       var okS = ui.stato === 'tutti' || (ui.stato === 'aperti' ? isOpen(x) : x.stato === ui.stato);
       var okP = ui.stato === 'aperti' || inRange(x.data);
-      var hay = [x.pezzo, x.modello, x.codice, x.tipo, x.cliente_nome, x.cliente_cognome, x.cliente_cell, x.note, x.sede].join(' ').toLowerCase();
+      var hay = [pezziTesto(x, ' '), x.modello, x.codice, x.tipo, x.cliente_nome, x.cliente_cognome, x.cliente_cell, x.note, x.sede].join(' ').toLowerCase();
       return okS && okP && (!q || hay.indexOf(q) >= 0);
     });
   }
@@ -153,8 +158,8 @@
         var saldo = Number(x.totale) ? Math.max(0, x.totale - (x.acconto || 0)) : null;
         var sel = '<select class="stato s-' + esc(x.stato) + '" data-id="' + esc(x.id) + '" aria-label="Stato">' + STATI.map(function (s) { return '<option value="' + s.id + '"' + (s.id === x.stato ? ' selected' : '') + '>' + s.label + '</option>'; }).join('') + '</select>';
         return '<tr><td>' + fmtDate(x.data) + '</td><td>' + esc(x.sede) + '</td>'
-          + '<td><div class="cell-main">' + esc(x.modello || x.codice || x.tipo) + '</div><div class="cell-sub">' + esc([x.modello ? x.codice : '', x.colore].filter(Boolean).join(' · ') || x.tipo) + '</div></td>'
-          + '<td><div class="cell-main">' + esc(x.pezzo) + '</div>' + (x.qualita || x.note ? '<div class="cell-sub">' + esc([x.qualita, x.note].filter(Boolean).join(' · ')) + '</div>' : '') + '</td>'
+          + '<td><div class="cell-main">' + esc(x.modello || x.codice || x.tipo) + '</div><div class="cell-sub">' + esc([x.modello ? x.codice : ''].filter(Boolean).join(' · ') || x.tipo) + '</div></td>'
+          + '<td>' + pezziOf(x).map(function (p) { return '<div class="cell-main">' + esc(p.pezzo) + (p.qualita || p.colore ? ' <span class="cell-sub" style="display:inline">' + esc([p.qualita, p.colore].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>'; }).join('') + (x.note ? '<div class="cell-sub">' + esc(x.note) + '</div>' : '') + '</td>'
           + '<td><div class="cell-main">' + esc((x.cliente_nome || '') + ' ' + (x.cliente_cognome || '')) + '</div><div class="cell-sub">' + esc(x.cliente_cell) + '</div></td>'
           + '<td class="num">' + (Number(x.acconto) ? euro(x.acconto) : '<span class="muted">—</span>') + '</td>'
           + '<td class="num">' + (saldo != null ? euro(saldo) : '<span class="muted">—</span>') + '</td>'
@@ -244,10 +249,10 @@
   }
   function suffix() { return (ui.sede ? '-' + ui.sede.toLowerCase().replace(/\s+/g, '-') : '') + '-' + todayISO() + '.xlsx'; }
   function exportImpegni() {
-    download('impegni' + suffix(), xlsx('Impegni', ['Data', 'Sede', 'Dispositivo', 'Modello', 'Codice', 'Ricambio', 'Qualità', 'Colore', 'Nome', 'Cognome', 'Cellulare', 'Acconto (€)', 'Preventivo (€)', 'Saldo (€)', 'Stato', 'Note'],
+    download('impegni' + suffix(), xlsx('Impegni', ['Data', 'Sede', 'Dispositivo', 'Modello', 'Codice', 'Ricambi', 'N. ricambi', 'Nome', 'Cognome', 'Cellulare', 'Acconto (€)', 'Preventivo (€)', 'Saldo (€)', 'Stato', 'Note'],
       impegniFiltrati().map(function (x) {
         var tot = Number(x.totale) || 0, acc = Number(x.acconto) || 0;
-        return [fmtDate(x.data), x.sede || '', x.tipo || '', x.modello || '', x.codice || '', x.pezzo || '', x.qualita || '', x.colore || '', x.cliente_nome || '', x.cliente_cognome || '', x.cliente_cell || '', acc, tot, tot ? Math.max(0, tot - acc) : 0, LBL[x.stato] || x.stato, x.note || ''];
+        return [fmtDate(x.data), x.sede || '', x.tipo || '', x.modello || '', x.codice || '', pezziTesto(x, '; '), pezziOf(x).length, x.cliente_nome || '', x.cliente_cognome || '', x.cliente_cell || '', acc, tot, tot ? Math.max(0, tot - acc) : 0, LBL[x.stato] || x.stato, x.note || ''];
       })));
   }
   function exportOrdini() {

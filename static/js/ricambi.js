@@ -127,7 +127,8 @@
   function toRow(x) {
     return {
       sede: x.sede || mySede() || '—', data: x.data, tipo: x.tipo, modello: x.modello || '', codice: x.codice || '',
-      pezzo: x.pezzo, qualita: x.qualita || '', colore: x.colore || '',
+      pezzo: pezziNomi(x), pezzi: pezziOf(x),
+      qualita: pezziOf(x).length === 1 ? pezziOf(x)[0].qualita || '' : '', colore: pezziOf(x).length === 1 ? pezziOf(x)[0].colore || '' : '',
       cliente_nome: x.cliente.nome || '', cliente_cognome: x.cliente.cognome || '', cliente_cell: x.cliente.cell || '',
       acconto: x.acconto || 0, totale: x.totale || 0, note: x.note || '', stato: x.stato, storia: x.storia || []
     };
@@ -136,6 +137,7 @@
     return {
       id: r.id, created: r.created_at, sede: r.sede || '', data: r.data, tipo: r.tipo || '', modello: r.modello || '', codice: r.codice || '',
       pezzo: r.pezzo || '', qualita: r.qualita || '', colore: r.colore || '',
+      pezzi: (r.pezzi && r.pezzi.length) ? r.pezzi : (r.pezzo ? [{ pezzo: r.pezzo, qualita: r.qualita || '', colore: r.colore || '' }] : []),
       cliente: { nome: r.cliente_nome || '', cognome: r.cliente_cognome || '', cell: r.cliente_cell || '' },
       acconto: Number(r.acconto) || 0, totale: Number(r.totale) || 0, note: r.note || '', stato: r.stato || 'da_ordinare', storia: r.storia || []
     };
@@ -213,20 +215,31 @@
     return '39' + d;
   }
 
+  function pezziOf(x) {
+    if (x.pezzi && x.pezzi.length) return x.pezzi;
+    return x.pezzo ? [{ pezzo: x.pezzo, qualita: x.qualita || '', colore: x.colore || '' }] : [];
+  }
+  function pezziNomi(x) { return pezziOf(x).map(function (p) { return p.pezzo; }).join(' + '); }
+  function pezzoLinea(p) { return '*' + p.pezzo + '*' + (p.qualita ? ' (' + p.qualita + ')' : '') + (p.colore ? ' · ' + p.colore : ''); }
+
   function msgMagazzino(x) {
     return [
       '🔧 *ORDINE RICAMBIO*',
       'Data: ' + fmtDate(x.data),
       '',
-      'Ricambio: *' + x.pezzo + '*' + (x.qualita ? ' (' + x.qualita + ')' : ''),
-      'Dispositivo: ' + [x.modello, x.codice, x.colore].filter(Boolean).join(' · '),
+      (function () {
+        var ps = pezziOf(x);
+        if (ps.length <= 1) return 'Ricambio: ' + (ps.length ? pezzoLinea(ps[0]) : '…');
+        return 'Ricambi (' + ps.length + '):\n' + ps.map(function (p) { return '• ' + pezzoLinea(p); }).join('\n');
+      })(),
+      'Dispositivo: ' + [x.modello, x.codice, x.pezzi ? '' : x.colore].filter(Boolean).join(' · '),
       'Cliente: ' + x.cliente.cognome,
       x.note ? 'Note: ' + x.note : ''
     ].filter(function (l, i, a) { return l !== '' || (i > 0 && a[i - 1] !== ''); }).join('\n').trim();
   }
   function msgCliente(x) {
-    return 'Buongiorno ' + x.cliente.nome + ', la informiamo che il ricambio per il suo ' + (x.modello || 'dispositivo') +
-      ' (' + x.pezzo.toLowerCase() + ') è arrivato in negozio. Può passare per la riparazione. Grazie!';
+    return 'Buongiorno ' + x.cliente.nome + ', la informiamo che ' + (pezziOf(x).length > 1 ? 'i ricambi' : 'il ricambio') + ' per il suo ' + (x.modello || 'dispositivo') +
+      ' (' + pezziOf(x).map(function (p) { return p.pezzo.toLowerCase(); }).join(', ') + ') ' + (pezziOf(x).length > 1 ? 'sono arrivati' : 'è arrivato') + ' in negozio. Può passare per la riparazione. Grazie!';
   }
   function openWa(number, text) {
     var url = 'https://wa.me/' + (number ? phoneIntl(number) : '') + '?text=' + encodeURIComponent(text);
@@ -268,6 +281,14 @@
       + '.rc-seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.1)}'
       + '.rc-hint{font-size:12px;color:#86868b;min-height:0}.rc-hint:empty{display:none}.rc-hint.ok{color:#0a7d32;font-weight:500}'
       + '.rc-sync{font-size:12px;color:#86868b;margin:-4px 0 12px}.rc-sync:empty{display:none}.rc-sync.warn{color:#b64400}'
+      + '.rc-add{display:flex;gap:8px;margin:0 0 10px}.rc-add input{flex:1;min-width:0;border:1px solid #d2d2d7;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;outline:none}.rc-add input:focus{border-color:#0071e3;box-shadow:0 0 0 3px rgba(0,113,227,.18)}'
+      + '.rc-pz{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;border-radius:14px}.rc-pz.err{box-shadow:0 0 0 2px rgba(227,0,0,.35)}'
+      + '.rc-pz-empty{font-size:13px;color:#86868b;background:#f5f5f7;border-radius:12px;padding:12px;text-align:center}'
+      + '.rc-pz-row{display:grid;grid-template-columns:1fr 1fr 30px;gap:6px 8px;align-items:center;background:#f5f5f7;border-radius:14px;padding:10px 8px 10px 12px}'
+      + '.rc-pz-name{grid-column:1/3;font-size:15px;font-weight:600}.rc-pz-name i{font-style:normal;color:#86868b;font-weight:500;margin-right:6px}'
+      + '.rc-pz-row select,.rc-pz-row input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #d2d2d7;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#1d1d1f;outline:none}'
+      + '.rc-pz-del{grid-column:3;grid-row:1;border:0;background:none;color:#86868b;font-size:15px;cursor:pointer;padding:4px}'
+      + '.rc-parts{font-size:12px;color:#6e6e73;line-height:1.5;margin-top:4px}'
       + '.rc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}'
       + '.rc-chip{border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:#1d1d1f}'
       + '.rc-chip.on{background:#1d1d1f;border-color:#1d1d1f;color:#fff}'
@@ -318,7 +339,7 @@
   }
 
   /* ---------- stato UI ---------- */
-  var ui = { tipo: 'iPhone', filtro: 'aperti', q: '', tab: 'nuovo' };
+  var ui = { tipo: 'iPhone', filtro: 'aperti', q: '', tab: 'nuovo', pezzi: [] };
   var root;
 
   function toast(t) {
@@ -350,11 +371,10 @@
       + '<div class="rc-f"><label for="rc-modello">Modello</label><input id="rc-modello" list="rc-modelli" placeholder="Scrivi o scegli dall\'elenco" autocomplete="off">'
       + '<datalist id="rc-modelli">' + t.modelli.map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist></div>'
       + '<div class="rc-f"><label for="rc-codice">Codice modello <span style="color:#86868b">(sul retro o nelle impostazioni, es. A2337)</span></label><input id="rc-codice" placeholder="A0000" maxlength="5" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:.06em"><div class="rc-hint" id="rc-codice-hint"></div></div>'
-      + '<div class="rc-sec">Ricambio da ordinare</div>'
+      + '<div class="rc-sec">Ricambi da ordinare</div>'
       + '<div class="rc-chips" id="rc-pezzi">' + t.pezzi.map(function (pz) { return '<button type="button" class="rc-chip" data-pezzo="' + esc(pz) + '">' + esc(pz) + '</button>'; }).join('') + '</div>'
-      + '<div class="rc-row"><div class="rc-f"><label for="rc-pezzo">Pezzo</label><input id="rc-pezzo" placeholder="Es. Display"></div>'
-      + '<div class="rc-f"><label for="rc-qualita">Qualità</label><select id="rc-qualita"><option value="">—</option><option>Originale</option><option>Compatibile</option><option>Rigenerato</option></select></div></div>'
-      + '<div class="rc-f"><label for="rc-colore">Colore (se serve)</label><input id="rc-colore" placeholder="Es. Nero"></div>'
+      + '<div class="rc-add"><input id="rc-pezzo-altro" placeholder="Altro ricambio, es. Flex tasto power" autocomplete="off" aria-label="Altro ricambio"><button type="button" class="rc-chip" data-act="add-pezzo">+ Aggiungi</button></div>'
+      + '<div class="rc-pz" id="rc-pz-list"></div>'
       + '<div class="rc-sec">Cliente</div>'
       + '<div class="rc-row"><div class="rc-f"><label for="rc-nome">Nome</label><input id="rc-nome" autocomplete="off"></div>'
       + '<div class="rc-f"><label for="rc-cognome">Cognome</label><input id="rc-cognome" autocomplete="off"></div></div>'
@@ -389,8 +409,10 @@
     actions += '<button class="rc-act ghost" data-act="del" data-id="' + x.id + '" title="Elimina" aria-label="Elimina">✕</button>';
     return ''
       + '<article class="rc-item' + (x.stato === 'chiuso' ? ' closed' : '') + '">'
-      + '<div class="rc-item-top"><div><div class="rc-pezzo">' + esc(x.pezzo) + (x.qualita ? ' <span style="font-weight:400;color:#86868b;font-size:14px">· ' + esc(x.qualita) + '</span>' : '') + '</div>'
-      + '<div class="rc-modello">' + esc([x.modello, x.codice, x.colore].filter(Boolean).join(' · ')) + '</div></div>'
+      + '<div class="rc-item-top"><div><div class="rc-pezzo">' + esc(pezziOf(x).length > 1 ? pezziOf(x).length + ' ricambi' : pezziNomi(x)) + (pezziOf(x).length === 1 && pezziOf(x)[0].qualita ? ' <span style="font-weight:400;color:#86868b;font-size:14px">· ' + esc(pezziOf(x)[0].qualita) + '</span>' : '') + '</div>'
+      + '<div class="rc-modello">' + esc([x.modello, x.codice, pezziOf(x).length === 1 ? pezziOf(x)[0].colore : ''].filter(Boolean).join(' · ')) + '</div>'
+      + (pezziOf(x).length > 1 ? '<div class="rc-parts">' + pezziOf(x).map(function (p) { return esc([p.pezzo, p.qualita, p.colore].filter(Boolean).join(' · ')); }).join('<br>') + '</div>' : '')
+      + '</div>'
       + '<div style="text-align:right"><span class="rc-badge" style="color:' + s.color + ';background:' + s.bg + '">' + s.label + '</span>'
       + '<div class="rc-age">' + (age === 0 ? 'oggi' : age === 1 ? 'ieri' : age + ' giorni fa') + '</div></div></div>'
       + '<div class="rc-steps">' + STATI.slice(0, 5).map(function (st, i) { return '<span class="rc-step' + (i <= idx ? ' on' : '') + '" style="--c:' + s.color + '"></span>'; }).join('') + '</div>'
@@ -415,7 +437,7 @@
     var q = ui.q.toLowerCase();
     var list = all.filter(function (x) {
       var okF = ui.filtro === 'tutti' || (ui.filtro === 'aperti' ? x.stato !== 'chiuso' : x.stato === ui.filtro);
-      var hay = [x.pezzo, x.modello, x.codice, x.cliente.nome, x.cliente.cognome, x.cliente.cell, x.note].join(' ').toLowerCase();
+      var hay = [pezziNomi(x), x.modello, x.codice, x.cliente.nome, x.cliente.cognome, x.cliente.cell, x.note].join(' ').toLowerCase();
       return okF && (!q || hay.indexOf(q) >= 0);
     }).sort(function (a, b) { return (b.data + b.created).localeCompare(a.data + a.created); });
     var filters = [['aperti', 'Aperti'], ['da_ordinare', 'Da ordinare'], ['ordinato', 'Ordinati'], ['arrivato', 'Arrivati'], ['avvisato', 'Avvisati'], ['chiuso', 'Ritirati'], ['tutti', 'Tutti']];
@@ -439,7 +461,43 @@
       + '<div class="rc-tabs"><button class="rc-tab' + (ui.tab === 'nuovo' ? ' on' : '') + '" data-tab="nuovo">Nuovo impegno</button><button class="rc-tab' + (ui.tab === 'lista' ? ' on' : '') + '" data-tab="lista">Impegni (' + open + ')</button></div>'
       + '<div class="rc-grid"><div class="rc-formcol">' + formHtml() + '</div><div class="rc-listcol" id="rc-listcol">' + listHtml() + '</div></div>'
       + '</div>';
+    renderPezzi();
     updatePreview();
+  }
+
+  var QUALITA = ['', 'Originale', 'Compatibile', 'Rigenerato'];
+  function renderPezzi() {
+    var box = document.getElementById('rc-pz-list');
+    if (!box) return;
+    box.classList.remove('err');
+    box.innerHTML = ui.pezzi.length ? ui.pezzi.map(function (p, i) {
+      return '<div class="rc-pz-row">'
+        + '<div class="rc-pz-name">' + (ui.pezzi.length > 1 ? '<i>' + (i + 1) + '</i>' : '') + esc(p.pezzo) + '</div>'
+        + '<button type="button" class="rc-pz-del" data-act="del-pezzo" data-i="' + i + '" aria-label="Togli ' + esc(p.pezzo) + '">✕</button>'
+        + '<select data-pq="' + i + '" aria-label="Qualità ' + esc(p.pezzo) + '">' + QUALITA.map(function (q) { return '<option value="' + q + '"' + (q === (p.qualita || '') ? ' selected' : '') + '>' + (q || 'Qualità —') + '</option>'; }).join('') + '</select>'
+        + '<input data-pc="' + i + '" value="' + esc(p.colore || '') + '" placeholder="Colore (se serve)" aria-label="Colore ' + esc(p.pezzo) + '">'
+        + '</div>';
+    }).join('') : '<div class="rc-pz-empty">Tocca uno o più ricambi qui sopra, oppure scrivine uno.</div>';
+    var names = ui.pezzi.map(function (p) { return p.pezzo; });
+    root.querySelectorAll('#rc-pezzi .rc-chip').forEach(function (c) { c.classList.toggle('on', names.indexOf(c.getAttribute('data-pezzo')) >= 0); });
+  }
+  function togglePezzo(name) {
+    name = String(name || '').trim();
+    if (!name) return;
+    var i = -1;
+    ui.pezzi.forEach(function (p, j) { if (p.pezzo.toLowerCase() === name.toLowerCase()) i = j; });
+    if (i >= 0) ui.pezzi.splice(i, 1); else ui.pezzi.push({ pezzo: name, qualita: '', colore: '' });
+    renderPezzi();
+    updatePreview();
+  }
+  function addAltro() {
+    var el = document.getElementById('rc-pezzo-altro');
+    var v = el.value.trim();
+    if (!v) { el.focus(); return; }
+    var exists = ui.pezzi.some(function (p) { return p.pezzo.toLowerCase() === v.toLowerCase(); });
+    if (!exists) togglePezzo(v);
+    el.value = '';
+    el.focus();
   }
 
   function renderList() {
@@ -460,9 +518,8 @@
       tipo: ui.tipo,
       modello: val('rc-modello'),
       codice: val('rc-codice').toUpperCase(),
-      pezzo: val('rc-pezzo'),
-      qualita: val('rc-qualita'),
-      colore: val('rc-colore'),
+      pezzi: ui.pezzi.map(function (p) { return { pezzo: p.pezzo, qualita: p.qualita || '', colore: p.colore || '' }; }),
+      pezzo: ui.pezzi.map(function (p) { return p.pezzo; }).join(' + '),
       cliente: { nome: val('rc-nome'), cognome: val('rc-cognome'), cell: val('rc-cell') },
       acconto: parseFloat(val('rc-acconto')) || 0,
       totale: parseFloat(val('rc-totale')) || 0,
@@ -475,7 +532,7 @@
     var x = readForm();
     var pv = document.getElementById('rc-preview');
     if (pv) pv.textContent = msgMagazzino({
-      data: x.data, pezzo: x.pezzo || '…', qualita: x.qualita, modello: x.modello || (x.codice ? '' : '…'), codice: x.codice, colore: x.colore,
+      data: x.data, pezzi: x.pezzi, modello: x.modello || (x.codice ? '' : '…'), codice: x.codice,
       cliente: { nome: x.cliente.nome, cognome: x.cliente.cognome || '…' }, note: x.note
     });
     var sb = document.getElementById('rc-saldo');
@@ -489,7 +546,10 @@
     var ok = true;
     var codiceEl = document.getElementById('rc-codice');
     var codice = codiceEl.value.trim().toUpperCase();
-    ['rc-pezzo', 'rc-nome', 'rc-cell'].forEach(function (id) {
+    var noPz = !ui.pezzi.length;
+    document.getElementById('rc-pz-list').classList.toggle('err', noPz);
+    if (noPz) ok = false;
+    ['rc-nome', 'rc-cell'].forEach(function (id) {
       var el = document.getElementById(id);
       var bad = !el.value.trim();
       el.parentNode.classList.toggle('err', bad);
@@ -500,7 +560,7 @@
     if (noModel) ok = false;
     var badCodice = codice && !/^A\d{4}$/.test(codice);
     codiceEl.parentNode.classList.toggle('err', !!badCodice);
-    if (!ok) toast('Compila modello (o codice), pezzo, nome e cellulare');
+    if (!ok) toast('Compila modello (o codice), almeno un ricambio, nome e cellulare');
     else if (badCodice) { ok = false; toast('Il codice modello è una A seguita da 4 cifre, es. A2337'); }
     return ok;
   }
@@ -513,6 +573,7 @@
       openWa(NUMERO_MAGAZZINO, msgMagazzino(x));
     }
     x.sede = mySede();
+    ui.pezzi = [];
     var list = load(); list.unshift(x); save(list);
     sync();
     toast(sendWa ? 'Impegno salvato e inviato al magazzino' : 'Impegno salvato');
@@ -542,13 +603,9 @@
       if (nt !== ui.tipo) setTipo(nt, true);
       return;
     }
-    if (b.hasAttribute('data-pezzo')) {
-      var pz = b.getAttribute('data-pezzo');
-      document.getElementById('rc-pezzo').value = pz;
-      root.querySelectorAll('#rc-pezzi .rc-chip').forEach(function (c) { c.classList.toggle('on', c === b); });
-      updatePreview();
-      return;
-    }
+    if (b.hasAttribute('data-pezzo')) { togglePezzo(b.getAttribute('data-pezzo')); return; }
+    if (act === 'add-pezzo') { addAltro(); return; }
+    if (act === 'del-pezzo') { ui.pezzi.splice(Number(b.getAttribute('data-i')), 1); renderPezzi(); updatePreview(); return; }
     if (b.hasAttribute('data-filtro')) { ui.filtro = b.getAttribute('data-filtro'); renderList(); return; }
     if (b.hasAttribute('data-tab')) { ui.tab = b.getAttribute('data-tab'); root.setAttribute('data-tab', ui.tab); root.querySelectorAll('.rc-tab').forEach(function (t) { t.classList.toggle('on', t === b); }); return; }
     var id = b.getAttribute('data-id');
@@ -563,16 +620,15 @@
     }
   }
 
-  var FIELDS = ['modello', 'codice', 'pezzo', 'qualita', 'colore', 'nome', 'cognome', 'cell', 'acconto', 'totale', 'note', 'data'];
+  var FIELDS = ['modello', 'codice', 'nome', 'cognome', 'cell', 'acconto', 'totale', 'note', 'data'];
   function setTipo(t, manual) {
     var keep = {};
     FIELDS.forEach(function (k) { keep[k] = val('rc-' + k); });
-    if (manual) { keep.modello = ''; keep.pezzo = ''; ui.autoModel = ''; }
+    if (manual) { keep.modello = ''; ui.pezzi = []; ui.autoModel = ''; }
     ui.tipo = t;
     render();
     FIELDS.forEach(function (k) { var el = document.getElementById('rc-' + k); if (el && keep[k]) el.value = keep[k]; });
-    var pz = val('rc-pezzo');
-    root.querySelectorAll('#rc-pezzi .rc-chip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-pezzo') === pz); });
+    renderPezzi();
     if (!manual) riconosci(); else updatePreview();
   }
 
@@ -603,7 +659,9 @@
     if (e.target.id === 'rc-q') { ui.q = e.target.value; var pos = e.target.selectionStart; renderList(); var q = document.getElementById('rc-q'); q.focus(); try { q.setSelectionRange(pos, pos); } catch (er) {} return; }
     if (e.target.closest('.rc-form')) {
       if (e.target.parentNode.classList.contains('err') && e.target.value.trim()) e.target.parentNode.classList.remove('err');
-      if (e.target.id === 'rc-pezzo') root.querySelectorAll('#rc-pezzi .rc-chip').forEach(function (c) { c.classList.toggle('on', c.getAttribute('data-pezzo') === e.target.value.trim()); });
+      if (e.target.hasAttribute('data-pq')) ui.pezzi[Number(e.target.getAttribute('data-pq'))].qualita = e.target.value;
+      if (e.target.hasAttribute('data-pc')) ui.pezzi[Number(e.target.getAttribute('data-pc'))].colore = e.target.value.trim();
+      if (e.target.id === 'rc-pezzo-altro') return;
       updatePreview();
     }
   }
@@ -627,6 +685,7 @@
     root.addEventListener('input', onInput);
     root.addEventListener('change', onInput);
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('open')) close(); });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'rc-pezzo-altro') { e.preventDefault(); addAltro(); } });
     // accesso: carica (e invia gli impegni creati prima del database, con la sede del dispositivo)
     window.addEventListener('igauth:login', function () { sync(); });
     window.addEventListener('igauth:sede', function () { save(load().filter(function (x) { return !isUuid(x.id); })); sync(); });
