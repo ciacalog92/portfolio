@@ -60,6 +60,9 @@
   .btn.sec{background:var(--soft);color:var(--text)}
   .stato{border:0;border-radius:980px;padding:4px 8px;font-size:12px;font-weight:600;cursor:pointer;appearance:none;-webkit-appearance:none}
   .s-da_ordinare{background:#f0f0f2;color:#6e6e73}.s-ordinato{background:#e8f1fc;color:var(--blue)}.s-arrivato{background:#e8f6ec;color:var(--green)}.s-avvisato{background:#f4ebf9;color:var(--purple)}.s-chiuso{background:#f5f5f7;color:#86868b}
+  .pend{display:inline-block;vertical-align:middle;font-size:12px;font-weight:600;color:var(--orange);background:#fff4e5;border-radius:980px;padding:3px 10px;margin-left:6px}.pend:empty{display:none}
+  tr.wait td{background:#fffaf2}
+  .ruolo{border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:13px;background:var(--card);cursor:pointer}
   .empty{padding:30px 10px;text-align:center;color:var(--faint)}
   .msg{background:#fff4e5;color:var(--orange);border-radius:14px;padding:12px 14px;font-size:14px;margin-bottom:16px;display:none}
   .msg.show{display:block}
@@ -70,8 +73,8 @@
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script>window.IGAuthOptions = { requireAdmin: true, noBar: true };</script>
-<script defer src="../static/js/auth.js?v=281f94a2"></script>
-<script defer src="./controllo.js?v=b280abf1"></script>
+<script defer src="../static/js/auth.js?v=ac08a575"></script>
+<script defer src="./controllo.js?v=3e2d3256"></script>
 </head>
 <body>
   <header class="top"><div class="top-in">
@@ -100,6 +103,11 @@
       <h2>Per sede</h2>
       <p class="hint">Tocca una riga per vedere solo quella sede. Gli impegni aperti non dipendono dal periodo.</p>
       <div class="scroll"><table id="t-sedi"></table></div>
+    </section>
+    <section class="card" id="c-utenti">
+      <h2>Utenti <span class="pend" id="u-pend"></span></h2>
+      <p class="hint">Chi entra con Google per la prima volta resta in attesa finché non gli assegni un ruolo. «Nessun accesso» blocca l'account.</p>
+      <div class="scroll"><table id="t-utenti"></table></div>
     </section>
     <div class="tabs" role="tablist">
       <button class="tab on" data-tab="impegni" type="button">Impegni ricambi</button>

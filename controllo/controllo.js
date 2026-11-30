@@ -72,6 +72,7 @@
     ]).then(function (res) {
       data.impegni = res[0] || [];
       data.ordini = (res[1] || []).map(function (o) { o._date = ordineDate(o); return o; });
+      loadUtenti();
       msg('');
       fillSedi();
       render();
@@ -186,6 +187,28 @@
       }).join('') + '</tbody><tfoot><tr><td colspan="4" class="cell-main">' + list.length + ' ordini</td><td class="num cell-main">' + euro(tot) + '</td></tr></tfoot>';
   }
 
+  /* ---------- utenti e ruoli ---------- */
+  var RUOLI = [['', 'Nessun accesso'], ['negozio', 'Negozio'], ['admin', 'Amministratore']];
+  function rpc(name, body) {
+    return window.IGAuth.fetch(BASE + 'rpc/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {} if (!r.ok) { var e2 = new Error((j && j.message) || t || ('http ' + r.status)); throw e2; } return j; }); });
+  }
+  function fmtDT(iso) { if (!iso) return '—'; var d = new Date(iso); return d.toLocaleDateString('it-IT') + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+  function loadUtenti() {
+    return rpc('ig_utenti').then(function (rows) {
+      rows = (rows || []).slice().sort(function (a, b) { return (a.ruolo ? 1 : 0) - (b.ruolo ? 1 : 0) || String(b.ultimo_accesso || '').localeCompare(String(a.ultimo_accesso || '')); });
+      var pend = rows.filter(function (u) { return !u.ruolo && u.ultimo_accesso; }).length;
+      $('u-pend').textContent = pend ? pend + (pend === 1 ? ' in attesa' : ' in attesa') : '';
+      var me = window.IGAuth.email();
+      $('t-utenti').innerHTML = '<thead><tr><th>Account</th><th>Accesso con</th><th>Ultimo accesso</th><th>Ruolo</th></tr></thead><tbody>'
+        + rows.map(function (u) {
+          var sel = '<select class="ruolo" data-uid="' + esc(u.id) + '" aria-label="Ruolo di ' + esc(u.email) + '"' + (String(u.email).toLowerCase() === me ? ' disabled title="Non puoi cambiare il tuo ruolo"' : '') + '>'
+            + RUOLI.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.ruolo || '') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>';
+          return '<tr class="' + (!u.ruolo && u.ultimo_accesso ? 'wait' : '') + '"><td class="cell-main">' + esc(u.email) + '</td><td>' + (u.provider === 'google' ? 'Google' : 'Utente e password') + '</td><td>' + fmtDT(u.ultimo_accesso) + '</td><td>' + sel + '</td></tr>';
+        }).join('') + '</tbody>';
+    }).catch(function () { $('t-utenti').innerHTML = '<tr><td class="empty">Non riesco a leggere gli utenti.</td></tr>'; });
+  }
+
   /* ---------- modifica stato ---------- */
   function setStato(id, st, el) {
     var x = data.impegni.filter(function (i) { return i.id === id; })[0];
@@ -275,6 +298,13 @@
     $('imp-xlsx').addEventListener('click', exportImpegni);
     $('ord-xlsx').addEventListener('click', exportOrdini);
     $('reload').addEventListener('click', load);
+    $('t-utenti').addEventListener('change', function (e) {
+      if (!e.target.matches('select.ruolo')) return;
+      var el = e.target; el.disabled = true;
+      rpc('ig_set_ruolo', { utente: el.getAttribute('data-uid'), nuovo: el.value })
+        .then(function () { msg(''); loadUtenti(); })
+        .catch(function (er) { msg('Ruolo non salvato: ' + er.message); loadUtenti(); });
+    });
     $('logout').addEventListener('click', function () { window.IGAuth.logout(); });
     document.querySelectorAll('.tab').forEach(function (t) {
       t.addEventListener('click', function () {

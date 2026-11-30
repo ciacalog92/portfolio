@@ -25,7 +25,7 @@
   // Accesso e token: static/js/auth.js (window.IGAuth)
   var SB_REST = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/ordini';
 
-  function sbEnabled() { return typeof window.fetch === 'function' && !!window.IGAuth && window.IGAuth.isLogged(); }
+  function sbEnabled() { return typeof window.fetch === 'function' && !!window.IGAuth && window.IGAuth.isLogged() && window.IGAuth.authorized(); }
 
   function sbHeaders(extra) {
     var h = { 'Content-Type': 'application/json' };

@@ -121,7 +121,7 @@
   /* ---------- database ---------- */
   var REST = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/impegni';
   function isUuid(id) { return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
-  function canSync() { return !!window.IGAuth && window.IGAuth.isLogged() && typeof window.fetch === 'function'; }
+  function canSync() { return !!window.IGAuth && window.IGAuth.isLogged() && window.IGAuth.authorized() && typeof window.fetch === 'function'; }
   function mySede() { var A = window.IGAuth; return A ? (A.isAdmin() ? (A.sede() || 'Amministrazione') : A.sede()) : ''; }
 
   function toRow(x) {
