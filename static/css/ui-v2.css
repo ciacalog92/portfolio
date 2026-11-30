@@ -205,3 +205,20 @@ body{-webkit-font-smoothing:antialiased;color:var(--ac-text)}
   .ac-row dd{font-size:12px;line-height:1.25}
   .ac-row:nth-child(4),.ac-row:nth-child(7),.ac-row:nth-child(8){display:none}
 }
+
+/* colore scelto: tutta la card prende la tinta del colore preferito */
+.ac-card{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .45s,background-color .45s}
+.ac-card.picked{
+  background-color:#fff;
+  background-color:color-mix(in srgb,var(--accent) 26%,#fff);
+  background-image:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.55) 100%);
+  box-shadow:0 12px 40px rgba(0,0,0,.08);
+  box-shadow:0 12px 40px color-mix(in srgb,var(--accent) 35%,transparent);
+}
+.ac-card.picked .ac-details{border-top-color:rgba(0,0,0,.08)}
+.ac-card.picked .ac-row{border-bottom-color:rgba(0,0,0,.07)}
+.ac-card.picked .ac-cap:not(.sel){background:rgba(255,255,255,.75)}
+.ac-card.picked .ac-feat{background:rgba(255,255,255,.75)}
+.ac-card.picked .ac-buy:disabled{background:rgba(255,255,255,.65)}
+.ac-card.picked .ac-swatch{box-shadow:inset 0 0 0 1px rgba(0,0,0,.22),0 0 0 2px rgba(255,255,255,.7)}
+@media (prefers-reduced-motion:reduce){.ac-card{transition:none}}
