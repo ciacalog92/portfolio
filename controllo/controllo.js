@@ -200,11 +200,12 @@
       var pend = rows.filter(function (u) { return !u.ruolo && u.ultimo_accesso; }).length;
       $('u-pend').textContent = pend ? pend + (pend === 1 ? ' in attesa' : ' in attesa') : '';
       var me = window.IGAuth.email();
-      $('t-utenti').innerHTML = '<thead><tr><th>Account</th><th>Accesso con</th><th>Ultimo accesso</th><th>Ruolo</th></tr></thead><tbody>'
+      $('t-utenti').innerHTML = '<thead><tr><th>Account</th><th>Accesso con</th><th>Ultimo accesso</th><th>Ruolo</th><th></th></tr></thead><tbody>'
         + rows.map(function (u) {
           var sel = '<select class="ruolo" data-uid="' + esc(u.id) + '" aria-label="Ruolo di ' + esc(u.email) + '"' + (String(u.email).toLowerCase() === me ? ' disabled title="Non puoi cambiare il tuo ruolo"' : '') + '>'
             + RUOLI.map(function (r) { return '<option value="' + r[0] + '"' + (r[0] === (u.ruolo || '') ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>';
-          return '<tr class="' + (!u.ruolo && u.ultimo_accesso ? 'wait' : '') + '"><td class="cell-main">' + esc(u.email) + '</td><td>' + (u.provider === 'google' ? 'Google' : 'Utente e password') + '</td><td>' + fmtDT(u.ultimo_accesso) + '</td><td>' + sel + '</td></tr>';
+          return '<tr class="' + (!u.ruolo && u.ultimo_accesso ? 'wait' : '') + '"><td class="cell-main">' + esc(u.email) + '</td><td>' + (u.provider === 'google' ? 'Google' : 'Utente e password') + '</td><td>' + fmtDT(u.ultimo_accesso) + '</td><td>' + sel + '</td><td class="num">'
+            + (String(u.email).toLowerCase() === me ? '<span class="muted">tu</span>' : '<button type="button" class="del-u" data-uid="' + esc(u.id) + '" data-mail="' + esc(u.email) + '">Elimina</button>') + '</td></tr>';
         }).join('') + '</tbody>';
     }).catch(function () { $('t-utenti').innerHTML = '<tr><td class="empty">Non riesco a leggere gli utenti.</td></tr>'; });
   }
@@ -298,6 +299,15 @@
     $('imp-xlsx').addEventListener('click', exportImpegni);
     $('ord-xlsx').addEventListener('click', exportOrdini);
     $('reload').addEventListener('click', load);
+    $('t-utenti').addEventListener('click', function (e) {
+      var b = e.target.closest('button.del-u'); if (!b) return;
+      var mail = b.getAttribute('data-mail');
+      if (!window.confirm('Eliminare l\'account ' + mail + '?\nNon potrà più accedere. Ordini e impegni già salvati restano.')) return;
+      b.disabled = true; b.textContent = 'Elimino…';
+      rpc('ig_elimina_utente', { utente: b.getAttribute('data-uid') })
+        .then(function () { msg(''); loadUtenti(); })
+        .catch(function (er) { msg('Account non eliminato: ' + er.message); loadUtenti(); });
+    });
     $('t-utenti').addEventListener('change', function (e) {
       if (!e.target.matches('select.ruolo')) return;
       var el = e.target; el.disabled = true;

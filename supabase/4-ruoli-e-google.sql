@@ -21,3 +21,6 @@ create policy "ordini: utenti autorizzati" on public.ordini
 
 -- ig_utenti() e ig_set_ruolo(uuid, text): elenco e cambio ruolo, solo per l'amministratore
 -- (vedi migrazione "ruoli_utenti_e_gestione_accessi" nel progetto Supabase)
+
+-- Eliminazione account (solo amministratore; non se stesso; resta almeno un amministratore)
+-- (migrazione "elimina_utente": funzione public.ig_elimina_utente(uuid))
