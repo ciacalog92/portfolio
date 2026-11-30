@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#f5f5f7">
-<title>Ordine magazzino — IGroup</title>
+<title>Ricambi e accessori — IGroup Staff</title>
 <link rel="icon" href="../../favicon.ico">
 <link rel="apple-touch-icon" href="../../logo192.png">
 <style>
@@ -70,27 +70,26 @@
   .svuota{display:block;margin:8px auto 0;border:0;background:none;color:var(--faint);font-size:13px;cursor:pointer}
   .si{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--soft)}
   .si-t{font-size:13px;font-weight:500}.si-s{font-size:12px;color:var(--faint)}
-  .bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:20;background:rgba(29,29,31,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;border-radius:18px;padding:10px 10px 10px 18px;display:none;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .bar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:20;background:rgba(29,29,31,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;border-radius:18px;padding:10px 10px 10px 18px;display:none;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.25)}
   .bar button{border:0;border-radius:980px;padding:10px 16px;background:var(--blue);color:#fff;font-size:15px;font-weight:500;cursor:pointer}
-  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:rgba(29,29,31,.92);color:#fff;border-radius:14px;padding:11px 16px;font-size:14px;opacity:0;transition:all .3s;z-index:50;pointer-events:none}
+  .toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%) translateY(20px);background:rgba(29,29,31,.92);color:#fff;border-radius:14px;padding:11px 16px;font-size:14px;opacity:0;transition:all .3s;z-index:50;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   @media (max-width:1100px){.grid{grid-template-columns:minmax(0,300px) minmax(0,1fr)}.ordine-col{grid-column:1/-1}.sticky{position:static;max-height:none}}
   @media (max-width:900px){.grid{grid-template-columns:1fr}.bar:not([hidden]){display:flex}}
   @media (max-width:600px){h1{font-size:30px}.card{padding:18px 16px}.part-c{width:100%}.sel-q{flex:1;max-width:none}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
-<script>window.IGAuthOptions = { noBar: true };</script>
-<script defer src="../../static/js/auth.js"></script>
+<link rel="stylesheet" href="../staff/staff.css">
+<link rel="manifest" href="../manifest.json">
+<script>window.IGAuthOptions = { noBar: true, appName: 'IGroup Staff' };</script>
+<script defer src="../static/js/auth.js"></script>
+<script defer src="../staff/staff.js"></script>
 <script defer src="./magazzino.js"></script>
 </head>
-<body>
-  <div class="banner">PAGINA DI PROVA · Ordine ricambi al magazzino</div>
-  <header class="top"><div class="top-in">
-    <span class="top-t">Ordine magazzino</span>
-    <a class="lnk" href="../../">Listino</a>
-  </div></header>
+<body data-staff="magazzino" data-base="../">
+  <div class="banner">PAGINA DI PROVA · IGroup Staff</div>
   <main class="wrap">
-    <h1>Ordine magazzino. <span>Ricambi e accessori per iPhone, iPad e Mac.</span></h1>
+    <h1>Ricambi e accessori. <span>Ordine al magazzino per iPhone, iPad e Mac.</span></h1>
     <p class="lead">Scegli il modello, aggiungi ricambi e accessori con qualità e quantità, poi invia l'ordine al magazzino su WhatsApp (347 122 6485).</p>
     <div class="grid">
       <section class="card sticky" aria-label="Modello">

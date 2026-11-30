@@ -1,0 +1,9 @@
+/* Ricondizionati dentro IGroup Staff: la barra comune sostituisce l'intestazione del listino */
+.header{display:none!important}
+.side-ricambi{display:none!important}
+.main{padding-top:24px!important}
+.cart-sticky{top:76px!important}
+@media (max-width:900px){
+  .mobile-cart-bar{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+  .main{padding-bottom:170px!important}
+}

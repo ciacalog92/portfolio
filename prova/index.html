@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="apple-mobile-web-app-title" content="IGroup Staff">
+<title>IGroup Staff</title>
+<link rel="icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../logo192.png">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./staff/staff.css">
+<style>
+  :root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--faint:#86868b;--soft:#f0f0f2;--blue:#0071e3;--green:#0a7d32;--orange:#b64400;--purple:#8944ab;
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);-webkit-font-smoothing:antialiased}
+  .banner{background:#ff9f0a;color:#1d1d1f;text-align:center;font-size:13px;font-weight:600;padding:8px 12px}
+  .wrap{max-width:1280px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 48px max(16px,env(safe-area-inset-left,0px))}
+  h1{font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1.08;margin:0 0 6px;text-wrap:balance}
+  h1 span{color:var(--faint)}
+  .date{color:var(--sub);font-size:15px;margin:0 0 28px}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .tile{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:28px;padding:26px 24px 22px;text-decoration:none;color:var(--text);box-shadow:0 2px 12px rgba(0,0,0,.04);transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s;min-height:250px;overflow:hidden}
+  .tile:hover{transform:translateY(-3px);box-shadow:0 16px 44px rgba(0,0,0,.10)}
+  .tile:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+  .ico{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:18px}
+  .ico svg{width:28px;height:28px}
+  .t-ric .ico{background:#e8f1fc;color:var(--blue)}
+  .t-mag .ico{background:#e8f6ec;color:var(--green)}
+  .t-imp .ico{background:#fff1e6;color:#bf4800}
+  .tile h2{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+  .tile p{font-size:14px;color:var(--sub);margin:0;line-height:1.45}
+  .stat{margin-top:auto;padding-top:18px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .stat b{display:block;font-size:30px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+  .stat small{display:block;font-size:12px;color:var(--faint);margin-top:4px}
+  .go{width:36px;height:36px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text)}
+  .tile:hover .go{background:var(--text);color:#fff}
+  .row2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;margin-top:18px}
+  .card{background:var(--card);border-radius:24px;padding:22px 22px 18px;box-shadow:0 2px 12px rgba(0,0,0,.04);min-width:0}
+  .card h3{font-size:20px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+  .card .hint{font-size:13px;color:var(--faint);margin:0 0 12px}
+  .todo{list-style:none;margin:0;padding:0}
+  .todo a{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--soft);text-decoration:none;color:var(--text)}
+  .todo li:first-child a{border-top:0}
+  .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .todo .tx{flex:1;min-width:0}
+  .todo .tx b{display:block;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .todo .tx span{font-size:12px;color:var(--faint)}
+  .pill{font-size:11px;font-weight:600;border-radius:980px;padding:3px 9px;white-space:nowrap}
+  .p-arr{background:#e8f6ec;color:var(--green)} .p-ord{background:#f0f0f2;color:#6e6e73}
+  .empty{color:var(--faint);font-size:14px;padding:14px 0}
+  .links a{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--soft);text-decoration:none;color:var(--text);font-size:15px}
+  .links a:first-of-type{border-top:0}
+  .links a span{color:var(--faint);font-size:20px;line-height:1}
+  .skel{display:inline-block;min-width:40px;height:26px;border-radius:8px;background:linear-gradient(90deg,#f0f0f2,#e8e8ed,#f0f0f2);background-size:200% 100%;animation:sk 1.2s infinite}
+  @keyframes sk{to{background-position:-200% 0}}
+  @media (max-width:1000px){.tiles{grid-template-columns:1fr}.tile{min-height:0}.row2{grid-template-columns:1fr}}
+  @media (max-width:600px){h1{font-size:32px}.tile{padding:22px 20px 18px;border-radius:24px}.tile h2{font-size:21px}.ico{width:46px;height:46px;margin-bottom:14px}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>window.IGAuthOptions = { noBar: true, appName: 'IGroup Staff' };</script>
+<script defer src="./static/js/auth.js"></script>
+<script defer src="./staff/staff.js"></script>
+<script defer src="./home.js"></script>
+</head>
+<body data-staff="home" data-base="./">
+  <div class="banner">PAGINA DI PROVA · IGroup Staff</div>
+  <main class="wrap">
+    <h1 id="hello">Buongiorno. <span>Cosa facciamo oggi?</span></h1>
+    <p class="date" id="date"></p>
+    <section class="tiles" aria-label="Sezioni">
+      <a class="tile t-ric" href="./ricondizionati/">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>
+        <h2>Ordina un ricondizionato</h2>
+        <p>Listino iPhone ricondizionati e nuovi: scegli modello, colore e memoria e invia l'ordine.</p>
+        <div class="stat"><div><b id="s-ord"><span class="skel"></span></b><small id="s-ord-l">ordini questo mese</small></div><span class="go" aria-hidden="true">›</span></div>
+      </a>
+      <a class="tile t-mag" href="./magazzino/">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></div>
+        <h2>Ricambi e accessori</h2>
+        <p>Ordina al magazzino ricambi per iPhone, iPad e Mac, cover, vetri, cavi e alimentatori.</p>
+        <div class="stat"><div><b id="s-mag">—</b><small id="s-mag-l">ultimo ordine al magazzino</small></div><span class="go" aria-hidden="true">›</span></div>
+      </a>
+      <a class="tile t-imp" href="./impegni/">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg></div>
+        <h2>Impegni clienti</h2>
+        <p>Registra i ricambi da ordinare per le riparazioni, segui lo stato e avvisa il cliente.</p>
+        <div class="stat"><div><b id="s-imp"><span class="skel"></span></b><small id="s-imp-l">impegni aperti</small></div><span class="go" aria-hidden="true">›</span></div>
+      </a>
+    </section>
+    <section class="row2">
+      <div class="card">
+        <h3>Da fare</h3>
+        <p class="hint">Pezzi arrivati da comunicare al cliente e ricambi ancora da ordinare.</p>
+        <ul class="todo" id="todo"><li class="empty">Caricamento…</li></ul>
+      </div>
+      <div class="card links" id="links">
+        <h3>Scorciatoie</h3>
+        <p class="hint">Le cose che servono più spesso.</p>
+        <a href="./impegni/#nuovo">Nuovo impegno cliente <span>›</span></a>
+        <a href="./ricondizionati/">Storico ordini iPhone <span>›</span></a>
+        <a href="./magazzino/">Riordina dal magazzino <span>›</span></a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
