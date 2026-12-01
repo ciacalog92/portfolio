@@ -293,7 +293,7 @@
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function today() { var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
-  function toast(t) { var el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add('show'); }); setTimeout(function () { el.classList.remove('show'); setTimeout(function () { el.remove(); }, 300); }, 2200); }
+  function toast(t) { var old = document.querySelectorAll('.toast'); for (var i = 0; i < old.length; i++) old[i].remove(); var el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add('show'); }); setTimeout(function () { el.classList.remove('show'); setTimeout(function () { el.remove(); }, 300); }, 2200); }
   function totPezzi() { return cart.reduce(function (a, x) { return a + x.qty; }, 0); }
   function key(x) { return [x.modello, x.pezzo, x.qualita || '', x.colore || ''].join('|'); }
 
@@ -303,7 +303,15 @@
     if (tipo === 'iPad') { if (/Pro/.test(m)) return 'iPad Pro'; if (/Air/.test(m)) return 'iPad Air'; if (/mini/.test(m)) return 'iPad mini'; return 'iPad'; }
     if (/iMac/.test(m)) return 'iMac'; if (/Mac mini/.test(m)) return 'Mac mini'; if (/MacBook Pro/.test(m)) return 'MacBook Pro'; if (/MacBook Air/.test(m)) return 'MacBook Air'; return 'MacBook';
   }
+  function compatto() { return window.matchMedia('(max-width:900px)').matches && ui.modello && ui.tipo !== 'Accessori' && !ui.pick; }
   function renderModelli() {
+    var pk = $('picked');
+    if (pk) {
+      pk.hidden = !compatto();
+      if (compatto()) pk.innerHTML = '<div><small>' + esc(ui.tipo) + '</small><b>' + esc(ui.modello) + '</b></div><button type="button" class="chg" id="chg">Cambia</button>';
+      $('modelli').hidden = compatto(); $('q').hidden = compatto() || ui.tipo === 'Accessori'; document.querySelector('.seg').hidden = compatto(); $('code-hint').hidden = compatto();
+      if (compatto()) return;
+    }
     if (ui.tipo === 'Accessori') {
       $('modelli').innerHTML = '<p class="muted" style="margin-top:12px">Cavi, alimentatori, ricarica wireless e adattatori validi per tutti i modelli. Cover, vetri e pellicole li trovi dentro ogni modello.</p>';
       $('q').hidden = true; return;
@@ -332,14 +340,14 @@
       return '<div class="cat"><div class="cat-t">' + esc(c) + '</div>' + byCat[c].map(function (p) {
         var inCart = cart.filter(function (x) { return x.modello === ui.modello && x.pezzo === p[0]; }).reduce(function (a, x) { return a + x.qty; }, 0);
         var qs = Q[p[2]] || [];
-        return '<div class="part" data-pezzo="' + esc(p[0]) + '">'
-          + '<div class="part-n">' + esc(p[0]) + (inCart ? ' <span class="in">' + inCart + ' nell\'ordine</span>' : '') + '</div>'
-          + '<div class="part-c">'
-          + (qs.length ? '<select class="sel-q" aria-label="Qualità">' + qs.map(function (q) { return '<option>' + esc(q) + '</option>'; }).join('') + '</select>' : '')
-          + (p[3] ? '<input class="inp-c" placeholder="Colore" aria-label="Colore">' : '')
+        var sel = qs.length ? '<select class="sel-q" aria-label="Tipo di ' + esc(p[0]) + '">' + qs.map(function (q) { return '<option>' + esc(q) + '</option>'; }).join('') + '</select>' : '';
+        var col = p[3] ? '<input class="inp-c" placeholder="Colore" aria-label="Colore di ' + esc(p[0]) + '" autocomplete="off">' : '';
+        return '<div class="part' + (inCart ? ' has' : '') + (sel || col ? '' : ' noopt') + '" data-pezzo="' + esc(p[0]) + '">'
+          + '<div class="part-n"><span class="pn">' + esc(p[0]) + '</span>' + (inCart ? '<span class="in">' + inCart + ' nell\'ordine</span>' : '') + (sel && col ? col : '') + '</div>'
+          + '<div class="part-o">' + (sel || col) + '</div>'
           + '<div class="step"><button type="button" data-d="-1" aria-label="Meno">−</button><span class="qv">1</span><button type="button" data-d="1" aria-label="Più">+</button></div>'
-          + '<button type="button" class="add">Aggiungi</button>'
-          + '</div></div>';
+          + '<button type="button" class="add" aria-label="Aggiungi ' + esc(p[0]) + '"><span class="add-t">Aggiungi</span></button>'
+          + '</div>';
       }).join('') + '</div>';
     }).join('') + '<div class="cat"><div class="cat-t">Non in elenco</div>'
       + (ui.tipo === 'Accessori' ? '' : altroRow('Ricambio non in elenco, es. Flex NFC'))
@@ -347,7 +355,8 @@
   }
 
   function altroRow(ph) {
-    return '<div class="part altro"><input class="inp-altro" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '"><div class="part-c"><div class="step"><button type="button" data-d="-1" aria-label="Meno">−</button><span class="qv">1</span><button type="button" data-d="1" aria-label="Più">+</button></div><button type="button" class="add">Aggiungi</button></div></div>';
+    return '<div class="part altro"><div class="part-n wide"><input class="inp-altro" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" autocomplete="off"></div>'
+      + '<div class="step"><button type="button" data-d="-1" aria-label="Meno">−</button><span class="qv">1</span><button type="button" data-d="1" aria-label="Più">+</button></div>' + '<button type="button" class="add"><span class="add-t">Aggiungi</span></button></div>';
   }
 
   /* ---------- carrello ---------- */
@@ -392,7 +401,9 @@
     var ex = cart.filter(function (x) { return key(x) === k; })[0];
     if (ex) ex.qty += item.qty; else cart.push(item);
     saveCart(); renderCart(); renderParti();
-    toast(item.qty + '× ' + item.pezzo + ' aggiunto');
+    var row = document.querySelector('.part[data-pezzo="' + (window.CSS && CSS.escape ? CSS.escape(item.pezzo) : item.pezzo) + '"] .add');
+    if (row) { row.classList.add('ok'); row.querySelector('.add-t').textContent = 'Aggiunto'; setTimeout(function () { if (row.isConnected) { row.classList.remove('ok'); row.querySelector('.add-t').textContent = 'Aggiungi'; } }, 1400); }
+    toast(item.qty + '× ' + item.pezzo + ' nell\'ordine');
   }
 
   function send() {
@@ -425,7 +436,7 @@
     var hit = CODICI[c];
     if (!hit) { hint.textContent = 'Codice non in elenco: scegli il modello a mano.'; hint.className = 'hint'; return false; }
     var tipo = hit[0] === 'MacBook' ? 'Mac' : hit[0];
-    setTipo(tipo); ui.modello = hit[1]; ui.q = '';
+    setTipo(tipo); ui.modello = hit[1]; ui.q = ''; ui.pick = false;
     $('q').value = '';
     hint.textContent = '✓ ' + hit[1]; hint.className = 'hint ok';
     renderModelli(); renderParti();
@@ -439,6 +450,10 @@
 
   /* ---------- eventi ---------- */
   function bind() {
+    document.addEventListener('click', function (e) {
+      if (e.target.id === 'chg') { ui.pick = true; renderModelli(); $('q').focus(); }
+    });
+    window.addEventListener('resize', function () { renderModelli(); });
     document.querySelector('.seg').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-tipo]'); if (!b) return;
       setTipo(b.getAttribute('data-tipo')); ui.modello = ''; renderModelli(); renderParti();
@@ -450,7 +465,7 @@
     });
     $('modelli').addEventListener('click', function (e) {
       var b = e.target.closest('[data-modello]'); if (!b) return;
-      ui.modello = b.getAttribute('data-modello'); $('code-hint').textContent = '';
+      ui.modello = b.getAttribute('data-modello'); ui.pick = false; $('code-hint').textContent = '';
       renderModelli(); renderParti();
       if (window.matchMedia('(max-width:900px)').matches) $('parti-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -459,7 +474,7 @@
       var qv = row.querySelector('.qv');
       var d = e.target.getAttribute('data-d');
       if (d) { qv.textContent = Math.max(1, Math.min(99, +qv.textContent + +d)); return; }
-      if (e.target.classList.contains('add')) {
+      if (e.target.closest('.add')) {
         var name = row.classList.contains('altro') ? row.querySelector('.inp-altro').value.trim() : row.getAttribute('data-pezzo');
         if (!name) { row.querySelector('.inp-altro').focus(); return; }
         var sq = row.querySelector('.sel-q'), ic = row.querySelector('.inp-c');
