@@ -295,6 +295,54 @@
   function today() { var d = new Date(); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); }
   function toast(t) { var old = document.querySelectorAll('.toast'); for (var i = 0; i < old.length; i++) old[i].remove(); var el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); requestAnimationFrame(function () { el.classList.add('show'); }); setTimeout(function () { el.classList.remove('show'); setTimeout(function () { el.remove(); }, 300); }, 2200); }
   function totPezzi() { return cart.reduce(function (a, x) { return a + x.qty; }, 0); }
+  /* ---------- codici magazzino (condivisi nel database) ---------- */
+  var REST_COD = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/codici_magazzino';
+  var KEY_COD = 'mag_codici_v1';
+  var COD = load(KEY_COD, {});            // "modello|pezzo" -> codice
+  function ck(modello, pezzo) { return modello + '|' + pezzo; }
+  function codiceDi(modello, pezzo) { return COD[ck(modello, pezzo)] || ''; }
+  function canDb() { return !!(window.IGAuth && window.IGAuth.ready && window.IGAuth.ready()); }
+  function caricaCodici() {
+    if (!canDb()) return;
+    window.IGAuth.fetch(REST_COD + '?select=modello,pezzo,codice&limit=10000', { headers: {} })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (rows) {
+        if (!rows) return;
+        var m = {}; rows.forEach(function (r) { m[ck(r.modello, r.pezzo)] = r.codice; });
+        COD = m; store(KEY_COD, COD);
+        cart.forEach(function (x) { if (!x.codice && COD[ck(x.modello, x.pezzo)]) x.codice = COD[ck(x.modello, x.pezzo)]; });
+        saveCart(); renderParti(); renderCart();
+      }).catch(function () {});
+  }
+  function salvaCodice(tipo, modello, pezzo, codice) {
+    codice = String(codice || '').trim().toUpperCase().replace(/\s+/g, '');
+    var k = ck(modello, pezzo), prima = COD[k];
+    if (codice) COD[k] = codice; else delete COD[k];
+    store(KEY_COD, COD);
+    cart.forEach(function (x) { if (x.modello === modello && x.pezzo === pezzo) x.codice = codice; });
+    saveCart(); renderParti(); renderCart();
+    if (!canDb()) { toast('Codice salvato su questo dispositivo'); return; }
+    var req = codice
+      ? window.IGAuth.fetch(REST_COD + '?on_conflict=modello,pezzo', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ tipo: tipo, modello: modello, pezzo: pezzo, codice: codice, updated_at: new Date().toISOString() }]) })
+      : window.IGAuth.fetch(REST_COD + '?modello=eq.' + encodeURIComponent(modello) + '&pezzo=eq.' + encodeURIComponent(pezzo), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    req.then(function (r) { if (!r.ok) throw new Error(); toast(codice ? 'Codice ' + codice + ' salvato per tutti i negozi' : 'Codice rimosso'); })
+      .catch(function () { if (prima) COD[k] = prima; else delete COD[k]; store(KEY_COD, COD); renderParti(); renderCart(); toast('Codice non salvato: controlla la connessione'); });
+  }
+  function trovaPerCodice(c) {
+    c = String(c || '').trim().toUpperCase();
+    for (var k in COD) if (COD[k] === c) { var i = k.indexOf('|'); return { modello: k.slice(0, i), pezzo: k.slice(i + 1) }; }
+    return null;
+  }
+  function tipoDi(modello) {
+    if (modello === ACCESSORI) return 'Accessori';
+    for (var t in MODELLI) if (MODELLI[t].indexOf(modello) >= 0) return t;
+    return 'iPhone';
+  }
+  function codHtml(modello, pezzo, where) {
+    var c = codiceDi(modello, pezzo);
+    return '<button type="button" class="cod' + (c ? '' : ' none') + '" data-codedit="' + where + '" title="' + (c ? 'Modifica codice magazzino' : 'Aggiungi codice magazzino') + '">' + (c ? esc(c) : '+ codice') + '</button>';
+  }
+
   function key(x) { return [x.modello, x.pezzo, x.qualita || '', x.colore || ''].join('|'); }
 
   /* ---------- modelli ---------- */
@@ -343,7 +391,7 @@
         var sel = qs.length ? '<select class="sel-q" aria-label="Tipo di ' + esc(p[0]) + '">' + qs.map(function (q) { return '<option>' + esc(q) + '</option>'; }).join('') + '</select>' : '';
         var col = p[3] ? '<input class="inp-c" placeholder="Colore" aria-label="Colore di ' + esc(p[0]) + '" autocomplete="off">' : '';
         return '<div class="part' + (inCart ? ' has' : '') + (sel || col ? '' : ' noopt') + '" data-pezzo="' + esc(p[0]) + '">'
-          + '<div class="part-n"><span class="pn">' + esc(p[0]) + '</span>' + (inCart ? '<span class="in">' + inCart + ' nell\'ordine</span>' : '') + (sel && col ? col : '') + '</div>'
+          + '<div class="part-n"><span class="pn">' + esc(p[0]) + '</span>' + codHtml(ui.modello, p[0], 'part') + (inCart ? '<span class="in">' + inCart + ' nell\'ordine</span>' : '') + (sel && col ? col : '') + '</div>'
           + '<div class="part-o">' + (sel || col) + '</div>'
           + '<div class="step"><button type="button" data-d="-1" aria-label="Meno">−</button><span class="qv">1</span><button type="button" data-d="1" aria-label="Più">+</button></div>'
           + '<button type="button" class="add" aria-label="Aggiungi ' + esc(p[0]) + '"><span class="add-t">Aggiungi</span></button>'
@@ -372,7 +420,7 @@
     $('cart').innerHTML = order.map(function (m) {
       return '<div class="cm"><div class="cm-t">' + esc(m === ACCESSORI ? 'Accessori' : m) + '</div>' + byModel[m].map(function (r) {
         var x = r[0], i = r[1];
-        return '<div class="ci"><div class="ci-n">' + esc(x.pezzo) + '<span>' + esc([x.qualita, x.colore].filter(Boolean).join(' · ')) + '</span></div>'
+        return '<div class="ci" data-mod="' + esc(x.modello) + '" data-pez="' + esc(x.pezzo) + '"><div class="ci-n">' + esc(x.pezzo) + '<span>' + esc([x.qualita, x.colore].filter(Boolean).join(' · ')) + '</span>' + codHtml(x.modello, x.pezzo, 'cart') + '</div>'
           + '<div class="step sm"><button type="button" data-ci="' + i + '" data-d="-1" aria-label="Meno">−</button><span class="qv">' + x.qty + '</span><button type="button" data-ci="' + i + '" data-d="1" aria-label="Più">+</button></div></div>';
       }).join('') + '</div>';
     }).join('');
@@ -386,7 +434,7 @@
     var lines = ['📦 *ORDINE MAGAZZINO*', 'Data: ' + today(), ''];
     order.forEach(function (m) {
       lines.push('*' + (m === ACCESSORI ? 'Accessori' : m) + '*');
-      byModel[m].forEach(function (x) { lines.push('• ' + x.qty + '× ' + x.pezzo + (x.qualita ? ' (' + x.qualita + ')' : '') + (x.colore ? ' · ' + x.colore : '')); });
+      byModel[m].forEach(function (x) { var c = x.codice || codiceDi(x.modello, x.pezzo); lines.push('• ' + x.qty + '× ' + x.pezzo + (x.qualita ? ' (' + x.qualita + ')' : '') + (x.colore ? ' · ' + x.colore : '') + (c ? ' — cod. ' + c : '')); });
       lines.push('');
     });
     lines.push('Totale pezzi: ' + totPezzi());
@@ -443,13 +491,51 @@
     if (window.matchMedia('(max-width:900px)').matches) $('parti-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
     return true;
   }
+  function cercaMagazzino(v) {
+    var c = String(v || '').trim().toUpperCase();
+    if (c.length < 4) return false;
+    var hit = trovaPerCodice(c);
+    if (!hit) return false;
+    setTipo(tipoDi(hit.modello)); ui.modello = hit.modello; ui.q = ''; ui.pick = false; $('q').value = '';
+    $('code-hint').textContent = '✓ ' + c + ' · ' + hit.pezzo + (hit.modello === ACCESSORI ? '' : ' · ' + hit.modello); $('code-hint').className = 'hint ok';
+    renderModelli(); renderParti();
+    var row = document.querySelector('.part[data-pezzo="' + (window.CSS && CSS.escape ? CSS.escape(hit.pezzo) : hit.pezzo) + '"]');
+    if (row) { row.scrollIntoView({ behavior: 'smooth', block: 'center' }); row.classList.add('flash'); setTimeout(function () { row.classList.remove('flash'); }, 1800); }
+    return true;
+  }
   function setTipo(t) {
     ui.tipo = t;
     document.querySelectorAll('.seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tipo') === t); });
   }
 
+  function apriEditor(btn) {
+    var where = btn.getAttribute('data-codedit');
+    var modello, pezzo;
+    if (where === 'cart') { var ci = btn.closest('.ci'); modello = ci.getAttribute('data-mod'); pezzo = ci.getAttribute('data-pez'); }
+    else { modello = ui.modello; pezzo = btn.closest('.part').getAttribute('data-pezzo'); }
+    var wrap = document.createElement('span');
+    wrap.className = 'cod-ed';
+    wrap.innerHTML = '<input class="cod-in" placeholder="es. A004148" aria-label="Codice magazzino di ' + esc(pezzo) + '" autocapitalize="characters" autocomplete="off" value="' + esc(codiceDi(modello, pezzo)) + '"><button type="button" class="cod-ok">Salva</button>';
+    btn.replaceWith(wrap);
+    var inp = wrap.querySelector('input'); inp.focus(); inp.select();
+    var done = false;
+    function chiudi(salva) {
+      if (done) return; done = true;
+      var v = inp.value.trim().toUpperCase();
+      if (salva && v !== codiceDi(modello, pezzo)) salvaCodice(tipoDi(modello), modello, pezzo, v);
+      else { renderParti(); renderCart(); }
+    }
+    wrap.querySelector('.cod-ok').addEventListener('mousedown', function (e) { e.preventDefault(); chiudi(true); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); chiudi(true); } if (e.key === 'Escape') chiudi(false); });
+    inp.addEventListener('blur', function () { setTimeout(function () { chiudi(true); }, 0); });
+  }
+
   /* ---------- eventi ---------- */
   function bind() {
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-codedit]');
+      if (b) { e.stopPropagation(); apriEditor(b); }
+    }, true);
     document.addEventListener('click', function (e) {
       if (e.target.id === 'chg') { ui.pick = true; renderModelli(); $('q').focus(); }
     });
@@ -458,10 +544,12 @@
       var b = e.target.closest('button[data-tipo]'); if (!b) return;
       setTipo(b.getAttribute('data-tipo')); ui.modello = ''; renderModelli(); renderParti();
     });
+    var qTimer = null;
     $('q').addEventListener('input', function (e) {
       var v = e.target.value;
-      if (cercaCodice(v)) return;
       ui.q = v; renderModelli();
+      clearTimeout(qTimer);
+      qTimer = setTimeout(function () { if (!cercaMagazzino(v)) cercaCodice(v); }, 550);
     });
     $('modelli').addEventListener('click', function (e) {
       var b = e.target.closest('[data-modello]'); if (!b) return;
@@ -478,7 +566,7 @@
         var name = row.classList.contains('altro') ? row.querySelector('.inp-altro').value.trim() : row.getAttribute('data-pezzo');
         if (!name) { row.querySelector('.inp-altro').focus(); return; }
         var sq = row.querySelector('.sel-q'), ic = row.querySelector('.inp-c');
-        addToCart({ tipo: ui.tipo, modello: ui.modello, pezzo: name, qualita: sq ? sq.value : '', colore: ic ? ic.value.trim() : '', qty: +qv.textContent });
+        addToCart({ tipo: ui.tipo, modello: ui.modello, pezzo: name, qualita: sq ? sq.value : '', colore: ic ? ic.value.trim() : '', codice: codiceDi(ui.modello, name), qty: +qv.textContent });
       }
     });
     $('cart').addEventListener('click', function (e) {
@@ -500,6 +588,10 @@
     });
   }
 
-  function init() { bind(); renderModelli(); renderParti(); renderCart(); renderSent(); }
+  function init() {
+    bind(); renderModelli(); renderParti(); renderCart(); renderSent();
+    caricaCodici();
+    ['igauth:login', 'igauth:sede'].forEach(function (ev) { window.addEventListener(ev, caricaCodici); });
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

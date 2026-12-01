@@ -60,6 +60,17 @@
   .add:hover{background:#0077ed}
   .add.ok{background:#0a7d32}
   .add:focus-visible,.step button:focus-visible,.chip:focus-visible{outline:3px solid rgba(0,113,227,.35);outline-offset:2px}
+  /* codice magazzino */
+  .cod{border:0;background:#eef1f5;color:#3a3a3c;font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.03em;border-radius:6px;padding:3px 7px;cursor:pointer;line-height:1.2}
+  .cod:hover{background:#e3e8ef}
+  .cod.none{background:none;color:var(--blue);font:500 12px var(--font);letter-spacing:0;padding:3px 2px}
+  .cod.none:hover{text-decoration:underline}
+  .cod-ed{display:inline-flex;align-items:center;gap:6px}
+  .cod-in{width:118px;border:1px solid var(--blue);border-radius:8px;padding:5px 8px;font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;outline:none;box-shadow:0 0 0 3px rgba(0,113,227,.18)}
+  .cod-ok{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:500;cursor:pointer}
+  .ci-n .cod,.ci-n .cod-ed{margin-top:3px}
+  .part.flash{animation:fl 1.8s ease}
+  @keyframes fl{0%,40%{background:#fff4d6}100%{background:transparent}}
   .picked{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:10px 12px}
   .picked small{display:block;font-size:11px;color:var(--faint)}
   .picked b{font-size:16px;font-weight:600}
@@ -125,7 +136,7 @@
           <button type="button" data-tipo="Mac">Mac</button>
           <button type="button" data-tipo="Accessori">Accessori</button>
         </div>
-        <input class="search" id="q" type="search" placeholder="Cerca modello o codice A (es. A2650)" autocomplete="off">
+        <input class="search" id="q" type="search" placeholder="Cerca modello, codice A o codice magazzino" autocomplete="off">
         <div class="hint" id="code-hint"></div>
         <div id="modelli"></div>
       </section>
