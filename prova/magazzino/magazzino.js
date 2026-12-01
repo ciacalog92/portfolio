@@ -99,11 +99,11 @@
      Ogni ricambio: [nome, categoria, opzioni qualità (chiave), colore? (true/false)]
      Le voci dipendono dalle caratteristiche del modello. */
   var Q = {
-    std: ['Originale', 'Compatibile', 'Rigenerato'],
-    oled: ['Originale', 'Rigenerato', 'Compatibile OLED', 'Compatibile LCD (incell)'],
-    lcd: ['Originale', 'Rigenerato', 'Compatibile'],
-    batt: ['Originale', 'Compatibile alta capacità', 'Compatibile'],
-    nessuna: [],
+    std: [],
+    oled: [],
+    lcd: [],
+    batt: [],
+    nessuna: [],  // ricambi: nessuna scelta di qualità
     cover: ['Silicone', 'Trasparente', 'MagSafe trasparente', 'Rinforzata antiurto', 'A libro (flip)'],
     vetro: ['Vetro temperato', 'Vetro temperato privacy', 'Vetro full cover', 'Pellicola idrogel'],
     camera: ['Vetrino', 'Anello in metallo'],

@@ -284,10 +284,10 @@
       + '.rc-add{display:flex;gap:8px;margin:0 0 10px}.rc-add input{flex:1;min-width:0;border:1px solid #d2d2d7;border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;outline:none}.rc-add input:focus{border-color:#0071e3;box-shadow:0 0 0 3px rgba(0,113,227,.18)}'
       + '.rc-pz{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;border-radius:14px}.rc-pz.err{box-shadow:0 0 0 2px rgba(227,0,0,.35)}'
       + '.rc-pz-empty{font-size:13px;color:#86868b;background:#f5f5f7;border-radius:12px;padding:12px;text-align:center}'
-      + '.rc-pz-row{display:grid;grid-template-columns:1fr 1fr 30px;gap:6px 8px;align-items:center;background:#f5f5f7;border-radius:14px;padding:10px 8px 10px 12px}'
-      + '.rc-pz-name{grid-column:1/3;font-size:15px;font-weight:600}.rc-pz-name i{font-style:normal;color:#86868b;font-weight:500;margin-right:6px}'
-      + '.rc-pz-row select,.rc-pz-row input{width:100%;min-width:0;box-sizing:border-box;border:1px solid #d2d2d7;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#1d1d1f;outline:none}'
-      + '.rc-pz-del{grid-column:3;grid-row:1;border:0;background:none;color:#86868b;font-size:15px;cursor:pointer;padding:4px}'
+      + '.rc-pz-row{display:grid;grid-template-columns:1fr 30px;gap:6px 8px;align-items:center;background:#f5f5f7;border-radius:14px;padding:10px 8px 10px 12px}'
+      + '.rc-pz-name{grid-column:1;font-size:15px;font-weight:600}.rc-pz-name i{font-style:normal;color:#86868b;font-weight:500;margin-right:6px}'
+      + '.rc-pz-row input{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box;border:1px solid #d2d2d7;border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:#1d1d1f;outline:none}'
+      + '.rc-pz-del{grid-column:2;grid-row:1;border:0;background:none;color:#86868b;font-size:15px;cursor:pointer;padding:4px}'
       + '.rc-parts{font-size:12px;color:#6e6e73;line-height:1.5;margin-top:4px}'
       + '.rc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}'
       + '.rc-chip{border:1px solid #d2d2d7;background:#fff;border-radius:980px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;color:#1d1d1f}'
@@ -474,7 +474,6 @@
       return '<div class="rc-pz-row">'
         + '<div class="rc-pz-name">' + (ui.pezzi.length > 1 ? '<i>' + (i + 1) + '</i>' : '') + esc(p.pezzo) + '</div>'
         + '<button type="button" class="rc-pz-del" data-act="del-pezzo" data-i="' + i + '" aria-label="Togli ' + esc(p.pezzo) + '">✕</button>'
-        + '<select data-pq="' + i + '" aria-label="Qualità ' + esc(p.pezzo) + '">' + QUALITA.map(function (q) { return '<option value="' + q + '"' + (q === (p.qualita || '') ? ' selected' : '') + '>' + (q || 'Qualità —') + '</option>'; }).join('') + '</select>'
         + '<input data-pc="' + i + '" value="' + esc(p.colore || '') + '" placeholder="Colore (se serve)" aria-label="Colore ' + esc(p.pezzo) + '">'
         + '</div>';
     }).join('') : '<div class="rc-pz-empty">Tocca uno o più ricambi qui sopra, oppure scrivine uno.</div>';
