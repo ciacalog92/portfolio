@@ -69,6 +69,13 @@
   .cod-in{width:118px;border:1px solid var(--blue);border-radius:8px;padding:5px 8px;font:600 12.5px ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase;outline:none;box-shadow:0 0 0 3px rgba(0,113,227,.18)}
   .cod-ok{border:0;background:var(--blue);color:#fff;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:500;cursor:pointer}
   .ci-n .cod,.ci-n .cod-ed{margin-top:3px}
+  @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.35)}70%{transform:scale(.95)}100%{transform:scale(1)}}
+  .bump{display:inline-block;animation:bump .45s cubic-bezier(.2,.8,.2,1)}
+  #cart-n.bump{color:var(--blue);font-weight:600}
+  @keyframes newrow{from{background:#e2f4e7}to{background:transparent}}
+  .ci.new{animation:newrow 1.2s ease}
+  .add{transition:background .2s,transform .12s}
+  .add:active{transform:scale(.95)}
   .part.flash{animation:fl 1.8s ease}
   @keyframes fl{0%,40%{background:#fff4d6}100%{background:transparent}}
   .picked{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:10px 12px}

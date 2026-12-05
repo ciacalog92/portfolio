@@ -452,6 +452,9 @@
     var row = document.querySelector('.part[data-pezzo="' + (window.CSS && CSS.escape ? CSS.escape(item.pezzo) : item.pezzo) + '"] .add');
     if (row) { row.classList.add('ok'); row.querySelector('.add-t').textContent = 'Aggiunto'; setTimeout(function () { if (row.isConnected) { row.classList.remove('ok'); row.querySelector('.add-t').textContent = 'Aggiungi'; } }, 1400); }
     toast(item.qty + '× ' + item.pezzo + ' nell\'ordine');
+    ['cart-n', 'bar-n'].forEach(function (id) { var el = $(id); if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); });
+    var ci = document.querySelector('#cart .ci[data-mod="' + (window.CSS && CSS.escape ? CSS.escape(item.modello) : item.modello) + '"][data-pez="' + (window.CSS && CSS.escape ? CSS.escape(item.pezzo) : item.pezzo) + '"]');
+    if (ci) { ci.classList.add('new'); setTimeout(function () { ci.classList.remove('new'); }, 1200); }
   }
 
   function send() {

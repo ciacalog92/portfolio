@@ -11,6 +11,13 @@
     var g = Math.round((oggi - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
     return g <= 0 ? 'oggi' : g === 1 ? 'ieri' : g + ' giorni fa';
   }
+  function conta(el, n) {
+    var ridotto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (ridotto || n < 2) { el.textContent = n; return; }
+    var t0 = null, dur = 700;
+    function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }
+    requestAnimationFrame(step);
+  }
   function pezzi(x) { var p = x.pezzi && x.pezzi.length ? x.pezzi : [{ pezzo: x.pezzo }]; return p.map(function (y) { return y.pezzo; }).join(' + '); }
 
   function header() {
@@ -42,9 +49,9 @@
     ]).then(function (res) {
       var imp = res[0] || [], ord = res[1] || [];
       var arr = imp.filter(function (x) { return x.stato === 'arrivato'; }), daOrd = imp.filter(function (x) { return x.stato === 'da_ordinare'; });
-      $('s-imp').textContent = imp.length;
+      conta($('s-imp'), imp.length);
       $('s-imp-l').textContent = (imp.length === 1 ? 'impegno aperto' : 'impegni aperti') + (arr.length ? ' · ' + arr.length + ' da avvisare' : '');
-      $('s-ord').textContent = ord.length;
+      conta($('s-ord'), ord.length);
       $('s-ord-l').textContent = (ord.length === 1 ? 'ordine' : 'ordini') + ' questo mese' + (ord.length ? ' · ' + euro(ord.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0)) : '');
       var todo = arr.map(function (x) { return [x, 'arr']; }).concat(daOrd.map(function (x) { return [x, 'ord']; })).slice(0, 6);
       $('todo').innerHTML = todo.length ? todo.map(function (t) {
