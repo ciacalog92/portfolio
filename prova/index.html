@@ -29,6 +29,7 @@
     --f:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   }
   *{box-sizing:border-box}
+  [hidden]{display:none!important}
   html,body{margin:0}
   body{
     background-color:var(--mat);
@@ -56,7 +57,7 @@
   }
 
   /* tre lavori: pannelli di carta sul tappetino */
-  .jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .jobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
   .job{
     position:relative;display:flex;flex-direction:column;min-height:236px;padding:22px 22px 20px;border-radius:14px;
     background:var(--paper);color:var(--ink);text-decoration:none;border:2px solid transparent;
@@ -112,6 +113,7 @@
   @keyframes print{from{transform:translateY(-26px) rotate(0);opacity:0;clip-path:inset(0 0 100% 0)}to{transform:rotate(var(--tilt));opacity:1;clip-path:inset(0 0 0 0)}}
   .ticket.in{animation:print .55s cubic-bezier(.2,.8,.2,1) both}
 
+  @media (max-width:1100px){.jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:900px){.jobs{grid-template-columns:1fr}.job{min-height:0}.job h2{max-width:none}}
   @media (hover:none){.job:hover{border-color:transparent;transform:none}.job:hover .go{background:var(--mat);color:inherit}}
   @media (max-width:760px){
@@ -125,8 +127,8 @@
 </style>
 <script>window.IGAuthOptions = { noBar: true, appName: 'IGroup Staff' };</script>
 <script defer src="./static/js/auth.js?v=7838ca04"></script>
-<script defer src="./staff/staff.js?v=1616ec01"></script>
-<script defer src="./home.js?v=37ba0833"></script>
+<script defer src="./staff/staff.js?v=95f8da0c"></script>
+<script defer src="./home.js?v=fc129705"></script>
 </head>
 <body data-staff="home" data-base="./">
   <div class="banner">Pagina di prova di IGroup Staff</div>
@@ -154,6 +156,12 @@
         <h2>Ordina ricambi</h2>
         <p>Ricambi per iPhone, iPad e Mac, cover, vetri e cavi: l'ordine parte su WhatsApp al magazzino.</p>
         <div class="fig"><span class="n" id="s-mag">–</span><span class="l" id="s-mag-l">ultimo ordine al magazzino</span></div>
+      </a>
+      <a class="job" href="./riparazioni/">
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
+        <h2>Schede riparazione</h2>
+        <p>Il cliente lascia il dispositivo: scheda da firmare in PDF e stato della lavorazione.</p>
+        <div class="fig"><span class="n" id="s-rip">–</span><span class="l" id="s-rip-l">in lavorazione</span><span class="flag" id="s-rip-f" hidden></span></div>
       </a>
       <a class="job" href="./impegni/">
         <span class="go" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span>
