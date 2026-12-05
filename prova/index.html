@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
-<link rel="stylesheet" href="./staff/staff.css">
+<link rel="stylesheet" href="./staff/staff.css?v=7bc24afb">
 <style>
   /* IGroup Staff · Home — il banco di lavoro: tappetino a griglia, carta, timbri.
      Un solo momento animato: i talloncini "stampati" in "In sospeso". */
@@ -124,9 +124,9 @@
   @media (prefers-reduced-motion:reduce){.sep{transition:none}.ticket.in{animation:none}.job{transition:none}}
 </style>
 <script>window.IGAuthOptions = { noBar: true, appName: 'IGroup Staff' };</script>
-<script defer src="./static/js/auth.js"></script>
-<script defer src="./staff/staff.js"></script>
-<script defer src="./home.js"></script>
+<script defer src="./static/js/auth.js?v=7838ca04"></script>
+<script defer src="./staff/staff.js?v=1616ec01"></script>
+<script defer src="./home.js?v=37ba0833"></script>
 </head>
 <body data-staff="home" data-base="./">
   <div class="banner">Pagina di prova di IGroup Staff</div>
@@ -169,5 +169,15 @@
     </section>
     <p class="admin" id="admin" hidden><a href="../controllo/">Apri il pannello di controllo</a></p>
   </main>
+<script>
+/* orologio della Home: indipendente dagli altri script */
+(function(){function due(n){return(n<10?'0':'')+n}
+function tick(){var d=new Date(),h=document.getElementById('c-h');if(!h)return;
+h.textContent=due(d.getHours());document.getElementById('c-m').textContent=due(d.getMinutes());document.getElementById('c-s').textContent=due(d.getSeconds());
+var sep=document.querySelector('.clock .sep');if(sep)sep.classList.toggle('off',d.getSeconds()%2===1);
+var dt=document.getElementById('date');if(dt&&!dt.textContent)dt.textContent=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
+setTimeout(tick,1000-d.getMilliseconds()+5)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tick);else tick();})();
+</script>
 </body>
 </html>

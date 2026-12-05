@@ -67,22 +67,10 @@
     }).catch(function () { $('todo').innerHTML = '<li class="empty"><b>Impegni non disponibili</b>Non riesco a leggere il database: controlla la connessione e ricarica la pagina.</li>'; });
   }
 
-  /* orologio: aggiornato ogni secondo, data e saluto cambiano da soli */
-  var ultimoGiorno = '';
-  function due(n) { return (n < 10 ? '0' : '') + n; }
-  function tick() {
-    var d = new Date();
-    $('c-h').textContent = due(d.getHours());
-    $('c-m').textContent = due(d.getMinutes());
-    $('c-s').textContent = due(d.getSeconds());
-    var sep = document.querySelector('.clock .sep'); if (sep) sep.classList.toggle('off', d.getSeconds() % 2 === 1);
-    var g = d.toDateString();
-    if (g !== ultimoGiorno || d.getMinutes() === 0 && d.getSeconds() === 0) { ultimoGiorno = g; header(); }
-    setTimeout(tick, 1000 - d.getMilliseconds() + 5);
-  }
+  /* il saluto e la data si aggiornano ogni minuto (l'orologio e nella pagina) */
+  setInterval(header, 60000);
 
   function refresh() { header(); magazzino(); dati(); }
-  tick();
   ['igauth:login', 'igauth:sede'].forEach(function (e) { window.addEventListener(e, refresh); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 })();
