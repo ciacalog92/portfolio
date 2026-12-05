@@ -17,7 +17,7 @@
 
   function header() {
     var h = new Date().getHours();
-    var saluto = h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
+    var saluto = h < 5 ? 'Buonasera' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
     var A = window.IGAuth, chi = A && A.isLogged() ? (A.isAdmin() ? '' : A.sede()) : '';
     $('hello').textContent = saluto + (chi ? ', ' + chi : '');
     $('date').textContent = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -67,7 +67,22 @@
     }).catch(function () { $('todo').innerHTML = '<li class="empty"><b>Impegni non disponibili</b>Non riesco a leggere il database: controlla la connessione e ricarica la pagina.</li>'; });
   }
 
+  /* orologio: aggiornato ogni secondo, data e saluto cambiano da soli */
+  var ultimoGiorno = '';
+  function due(n) { return (n < 10 ? '0' : '') + n; }
+  function tick() {
+    var d = new Date();
+    $('c-h').textContent = due(d.getHours());
+    $('c-m').textContent = due(d.getMinutes());
+    $('c-s').textContent = due(d.getSeconds());
+    var sep = document.querySelector('.clock .sep'); if (sep) sep.classList.toggle('off', d.getSeconds() % 2 === 1);
+    var g = d.toDateString();
+    if (g !== ultimoGiorno || d.getMinutes() === 0 && d.getSeconds() === 0) { ultimoGiorno = g; header(); }
+    setTimeout(tick, 1000 - d.getMilliseconds() + 5);
+  }
+
   function refresh() { header(); magazzino(); dati(); }
+  tick();
   ['igauth:login', 'igauth:sede'].forEach(function (e) { window.addEventListener(e, refresh); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh); else refresh();
 })();

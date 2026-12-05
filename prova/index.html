@@ -40,11 +40,18 @@
   .wrap{max-width:1180px;margin:0 auto;padding:40px max(20px,env(safe-area-inset-right,0px)) 64px max(20px,env(safe-area-inset-left,0px))}
 
   /* intestazione */
-  .head{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:10px}
-  .hello{font-size:17px;font-weight:500;color:var(--ink-2);margin:0}
-  .date{font-size:15px;color:var(--ink-2);font-stretch:85%;margin:0}
+  .top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:24px 40px;margin-bottom:36px}
+  .hello{font-size:17px;font-weight:500;color:var(--ink-2);margin:0 0 10px}
+  .top h1{margin:0}
+  /* orologio digitale: cifre a larghezza fissa, due punti che battono i secondi */
+  .clock{text-align:right;padding-bottom:4px}
+  .time{display:flex;align-items:flex-start;justify-content:flex-end;font-weight:800;font-stretch:112%;font-size:clamp(64px,9.5vw,128px);line-height:.85;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .sep{margin:0 .02em;transform:translateY(-.04em);transition:opacity .25s}
+  .sep.off{opacity:.15}
+  .sec{font-size:.3em;font-stretch:90%;font-weight:700;letter-spacing:0;color:var(--blue);margin:.12em 0 0 .18em;min-width:1.25em;text-align:left}
+  .date{font-size:16px;color:var(--ink-2);font-stretch:90%;margin:10px 0 0}
   h1{
-    margin:0 0 36px;font-weight:800;font-stretch:125%;font-size:clamp(38px,7.2vw,86px);line-height:.95;letter-spacing:-.025em;
+    margin:0;font-weight:800;font-stretch:125%;font-size:clamp(38px,7.2vw,86px);line-height:.95;letter-spacing:-.025em;
     text-transform:uppercase;max-width:14ch;text-wrap:balance;
   }
 
@@ -107,8 +114,14 @@
 
   @media (max-width:900px){.jobs{grid-template-columns:1fr}.job{min-height:0}.job h2{max-width:none}}
   @media (hover:none){.job:hover{border-color:transparent;transform:none}.job:hover .go{background:var(--mat);color:inherit}}
-  @media (max-width:600px){.wrap{padding-top:28px}h1{margin-bottom:26px}.job{padding:20px 18px 18px}.job .n{font-size:38px}.tickets{grid-template-columns:1fr}}
-  @media (prefers-reduced-motion:reduce){.ticket.in{animation:none}.job{transition:none}}
+  @media (max-width:760px){
+    .top{grid-template-columns:1fr;gap:18px;margin-bottom:26px}
+    .clock{order:-1;text-align:left;display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:12px}
+    .time{justify-content:flex-start;font-size:clamp(64px,22vw,104px)}
+    .date{margin:0;text-align:right}
+  }
+  @media (max-width:600px){.wrap{padding-top:28px}.job{padding:20px 18px 18px}.job .n{font-size:38px}.tickets{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.sep{transition:none}.ticket.in{animation:none}.job{transition:none}}
 </style>
 <script>window.IGAuthOptions = { noBar: true, appName: 'IGroup Staff' };</script>
 <script defer src="./static/js/auth.js"></script>
@@ -118,8 +131,16 @@
 <body data-staff="home" data-base="./">
   <div class="banner">Pagina di prova di IGroup Staff</div>
   <main class="wrap">
-    <div class="head"><p class="hello" id="hello">Buongiorno</p><p class="date" id="date"></p></div>
-    <h1>Che lavoro c'è oggi?</h1>
+    <div class="top">
+      <div class="intro">
+        <p class="hello" id="hello">Buongiorno</p>
+        <h1>Che lavoro c'è oggi?</h1>
+      </div>
+      <div class="clock" role="timer" aria-live="off" aria-label="Ora attuale">
+        <div class="time"><span id="c-h">--</span><span class="sep" aria-hidden="true">:</span><span id="c-m">--</span><span class="sec" id="c-s">--</span></div>
+        <p class="date" id="date"></p>
+      </div>
+    </div>
 
     <section class="jobs" aria-label="Lavori">
       <a class="job" href="./ricondizionati/">
