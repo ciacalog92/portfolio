@@ -1,4 +1,4 @@
-/* IGroup Staff — Home: saluto, numeri delle tre sezioni e "Da fare" */
+/* IGroup Staff · Home: saluto, numeri dei tre lavori e talloncini "In sospeso" */
 (function () {
   'use strict';
   var BASE = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/';
@@ -6,36 +6,39 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function euro(n) { return '€' + (Number(n) || 0).toLocaleString('it-IT', { maximumFractionDigits: 0 }); }
-  function quando(iso) {
+  function giorni(iso) {
     var d = new Date(iso), oggi = new Date(); oggi.setHours(0, 0, 0, 0);
-    var g = Math.round((oggi - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
-    return g <= 0 ? 'oggi' : g === 1 ? 'ieri' : g + ' giorni fa';
+    return Math.round((oggi - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
   }
-  function conta(el, n) {
-    var ridotto = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (ridotto || n < 2) { el.textContent = n; return; }
-    var t0 = null, dur = 700;
-    function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }
-    requestAnimationFrame(step);
-  }
-  function pezzi(x) { var p = x.pezzi && x.pezzi.length ? x.pezzi : [{ pezzo: x.pezzo }]; return p.map(function (y) { return y.pezzo; }).join(' + '); }
+  function quando(iso) { var g = giorni(iso); return g <= 0 ? 'oggi' : g === 1 ? 'ieri' : g + ' giorni fa'; }
+  function dataBreve(iso) { if (!iso) return ''; var p = String(iso).slice(0, 10).split('-'); return p[2] + '/' + p[1]; }
+  function pezzi(x) { var p = x.pezzi && x.pezzi.length ? x.pezzi : [{ pezzo: x.pezzo }]; return p.map(function (y) { return y.pezzo; }).join(' e '); }
+  var MESE = new Date().toLocaleDateString('it-IT', { month: 'long' });
 
   function header() {
     var h = new Date().getHours();
     var saluto = h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
     var A = window.IGAuth, chi = A && A.isLogged() ? (A.isAdmin() ? '' : A.sede()) : '';
-    $('hello').innerHTML = esc(saluto + (chi ? ', ' + chi : '')) + '. <span>Cosa facciamo oggi?</span>';
-    $('date').textContent = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, function (c) { return c.toUpperCase(); });
-    if (A && A.isAdmin() && !document.getElementById('lnk-pannello')) {
-      var a = document.createElement('a'); a.id = 'lnk-pannello'; a.href = '../controllo/'; a.innerHTML = 'Pannello di controllo <span>›</span>';
-      $('links').appendChild(a);
-    }
+    $('hello').textContent = saluto + (chi ? ', ' + chi : '');
+    $('date').textContent = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('admin').hidden = !(A && A.isAdmin());
   }
 
   function magazzino() {
     var sent = load('mag_inviati_v1', []);
-    if (sent.length) { $('s-mag').textContent = quando(sent[0].ts); $('s-mag-l').textContent = 'ultimo ordine · ' + sent[0].pezzi + (sent[0].pezzi === 1 ? ' pezzo' : ' pezzi'); }
-    else { $('s-mag').textContent = 'Nessuno'; $('s-mag-l').textContent = 'ordini inviati da questo dispositivo'; }
+    if (sent.length) { $('s-mag').textContent = quando(sent[0].ts); $('s-mag-l').textContent = 'l\'ultimo ordine, ' + sent[0].pezzi + (sent[0].pezzi === 1 ? ' pezzo' : ' pezzi'); }
+    else { $('s-mag').textContent = '0'; $('s-mag-l').textContent = 'ordini inviati da questo dispositivo'; }
+  }
+
+  function ticket(x, arrivato, admin) {
+    var cliente = ((x.cliente_nome || '') + ' ' + (x.cliente_cognome || '')).trim() || 'Cliente';
+    return '<li><div class="ticket"><a href="./impegni/">'
+      + '<div class="t-top"><span>' + esc(admin ? x.sede : 'Aperto ' + quando(x.data)) + '</span><span>' + esc(dataBreve(x.data)) + '</span></div>'
+      + '<p class="t-part">' + esc(pezzi(x)) + '</p>'
+      + '<p class="t-dev">' + esc([x.modello, x.codice].filter(Boolean).join(', ') || 'Dispositivo') + '</p>'
+      + '<p class="t-who">' + esc(cliente) + '</p>'
+      + '<span class="stamp ' + (arrivato ? 'avvisa' : 'ordina') + '">' + (arrivato ? 'Avvisa' : 'Da ordinare') + '</span>'
+      + '</a></div></li>';
   }
 
   function dati() {
@@ -49,16 +52,19 @@
     ]).then(function (res) {
       var imp = res[0] || [], ord = res[1] || [];
       var arr = imp.filter(function (x) { return x.stato === 'arrivato'; }), daOrd = imp.filter(function (x) { return x.stato === 'da_ordinare'; });
-      conta($('s-imp'), imp.length);
-      $('s-imp-l').textContent = (imp.length === 1 ? 'impegno aperto' : 'impegni aperti') + (arr.length ? ' · ' + arr.length + ' da avvisare' : '');
-      conta($('s-ord'), ord.length);
-      $('s-ord-l').textContent = (ord.length === 1 ? 'ordine' : 'ordini') + ' questo mese' + (ord.length ? ' · ' + euro(ord.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0)) : '');
-      var todo = arr.map(function (x) { return [x, 'arr']; }).concat(daOrd.map(function (x) { return [x, 'ord']; })).slice(0, 6);
-      $('todo').innerHTML = todo.length ? todo.map(function (t) {
-        var x = t[0], a = t[1] === 'arr';
-        return '<li><a href="./impegni/"><span class="dot" style="background:' + (a ? '#0a7d32' : '#c7c7cc') + '"></span><span class="tx"><b>' + esc(pezzi(x)) + ' · ' + esc(x.modello || x.codice || '') + '</b><span>' + esc(((x.cliente_nome || '') + ' ' + (x.cliente_cognome || '')).trim()) + (A.isAdmin() ? ' · ' + esc(x.sede) : '') + '</span></span><span class="pill ' + (a ? 'p-arr' : 'p-ord') + '">' + (a ? 'Avvisa cliente' : 'Da ordinare') + '</span></a></li>';
-      }).join('') : '<li class="empty">Niente in sospeso. Ottimo lavoro.</li>';
-    }).catch(function () { $('todo').innerHTML = '<li class="empty">Non riesco a leggere i dati: controlla la connessione.</li>'; });
+      $('s-imp').textContent = imp.length;
+      $('s-imp-l').textContent = imp.length === 1 ? 'aperto' : 'aperti';
+      var f = $('s-imp-f'); f.hidden = !arr.length; f.textContent = arr.length + (arr.length === 1 ? ' da avvisare' : ' da avvisare');
+      $('s-ord').textContent = ord.length;
+      var tot = ord.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
+      $('s-ord-l').textContent = (ord.length === 1 ? 'ordine' : 'ordini') + ' a ' + MESE + (ord.length ? ', ' + euro(tot) : '');
+      var list = arr.map(function (x) { return [x, true]; }).concat(daOrd.map(function (x) { return [x, false]; })).slice(0, 6);
+      var box = $('todo');
+      box.innerHTML = list.length ? list.map(function (t) { return ticket(t[0], t[1], A.isAdmin()); }).join('')
+        : '<li class="empty"><b>Niente in sospeso</b>Nessun pezzo da ordinare e nessun cliente da avvisare.</li>';
+      // stampa: un talloncino dopo l'altro
+      Array.prototype.forEach.call(box.querySelectorAll('.ticket'), function (el, i) { el.style.animationDelay = (i * 90) + 'ms'; el.classList.add('in'); });
+    }).catch(function () { $('todo').innerHTML = '<li class="empty"><b>Impegni non disponibili</b>Non riesco a leggere il database: controlla la connessione e ricarica la pagina.</li>'; });
   }
 
   function refresh() { header(); magazzino(); dati(); }

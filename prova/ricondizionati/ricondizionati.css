@@ -10,10 +10,6 @@
 
 /* animazioni */
 @keyframes stUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-.ac-card{animation:stUp .6s cubic-bezier(.2,.8,.2,1) both}
-.product-grid>.ac-card:nth-child(2){animation-delay:.06s}
-.product-grid>.ac-card:nth-child(3){animation-delay:.12s}
-.product-grid>.ac-card:nth-child(4){animation-delay:.18s}
 @keyframes stSpin{0%{transform:perspective(700px) rotateY(0)}45%{transform:perspective(700px) rotateY(-180deg) scale(.96)}100%{transform:perspective(700px) rotateY(-360deg)}}
 .ac-stage.spin{animation:stSpin .8s cubic-bezier(.45,.05,.25,1)}
 @keyframes stPop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
