@@ -48,13 +48,8 @@
     var m = new Date(); var inizio = new Date(m.getFullYear(), m.getMonth(), 1).toISOString();
     Promise.all([
       A.fetch(BASE + 'impegni?select=id,stato,pezzo,pezzi,modello,codice,cliente_nome,cliente_cognome,data,sede&stato=neq.chiuso&order=created_at.desc' + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }),
-      A.fetch(BASE + 'ordini?select=id,total,created_at&created_at=gte.' + encodeURIComponent(inizio) + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }),
-      A.fetch(BASE + 'riparazioni?select=id,stato&stato=not.in.(consegnata,annullata)' + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      A.fetch(BASE + 'ordini?select=id,total,created_at&created_at=gte.' + encodeURIComponent(inizio) + sede, { headers: {} }).then(function (r) { return r.ok ? r.json() : []; })
     ]).then(function (res) {
-      var rip = res[2] || [], pronte = rip.filter(function (x) { return x.stato === 'pronta'; }).length;
-      $('s-rip').textContent = rip.length - pronte;
-      $('s-rip-l').textContent = 'in lavorazione';
-      var rf = $('s-rip-f'); rf.hidden = !pronte; rf.textContent = pronte + (pronte === 1 ? ' pronta da ritirare' : ' pronte da ritirare');
       var imp = res[0] || [], ord = res[1] || [];
       var arr = imp.filter(function (x) { return x.stato === 'arrivato'; }), daOrd = imp.filter(function (x) { return x.stato === 'da_ordinare'; });
       $('s-imp').textContent = imp.length;

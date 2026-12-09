@@ -1,5 +1,5 @@
 /* IGroup Staff — barra di navigazione comune (in alto su computer, in basso su telefono).
-   Uso: <body data-staff="home|ricondizionati|magazzino|riparazioni|impegni" data-base="../">  (base = percorso della cartella prova/) */
+   Uso: <body data-staff="home|ricondizionati|magazzino|impegni" data-base="../">  (base = percorso della cartella prova/) */
 (function () {
   'use strict';
   var APP = 'IGroup Staff';
@@ -11,17 +11,15 @@
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
     ricondizionati: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
     magazzino: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>',
-    riparazioni: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="18" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h4.5"/></svg>',
     impegni: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L4 16.8V20h3.2l5.3-5.3a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.6-.6-.6-2.6z"/></svg>'
   };
   var LINKS = [
     ['home', 'Home', ''],
     ['ricondizionati', 'Ricondizionati', 'ricondizionati/'],
     ['magazzino', 'Ricambi e accessori', 'magazzino/'],
-    ['riparazioni', 'Riparazioni', 'riparazioni/'],
     ['impegni', 'Impegni', 'impegni/']
   ];
-  var SHORT = { home: 'Home', ricondizionati: 'Ricondizionati', magazzino: 'Magazzino', riparazioni: 'Riparazioni', impegni: 'Impegni' };
+  var SHORT = { home: 'Home', ricondizionati: 'Ricondizionati', magazzino: 'Magazzino', impegni: 'Impegni' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
