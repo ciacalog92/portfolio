@@ -189,10 +189,11 @@
           <p class="sub">Il browser non può leggere un iPhone collegato via cavo: lo fa un piccolo programma che si installa una volta sola sul Mac del negozio.</p>
           <ol class="steps">
             <li><div><b>Scarica il programma</b><span>Apri lo zip: compare la cartella “IGroup Diagnosi”.</span></div></li>
-            <li><div><b>Apri “Avvia IGroup Diagnosi”</b><span>La prima volta: tasto destro, “Apri”, poi conferma. Prepara tutto da solo in un paio di minuti.</span></div></li>
+            <li><div><b>Apri “Avvia IGroup Diagnosi”</b><span>La prima volta il Mac dice che non può verificare il file: premi <b style="display:inline">Fine</b> (non “Sposta nel cestino”), poi Impostazioni di Sistema &gt; Privacy e sicurezza &gt; in fondo <b style="display:inline">“Apri comunque”</b> e conferma. Poi prepara tutto da solo in un paio di minuti.</span></div></li>
             <li><div><b>Collega il dispositivo e tocca “Autorizza”</b><span>La pagina della diagnosi si apre da sola nel browser.</span></div></li>
           </ol>
-          <div class="actions" style="margin-top:24px">
+          <p class="note">L'avviso di macOS compare perché il programma non è firmato con un account sviluppatore Apple: non è un virus. “Apri comunque” serve solo la prima volta su ogni Mac.</p>
+          <div class="actions" style="margin-top:20px">
             <a class="btn dark" href="./igroup-diagnosi-mac.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Scarica per Mac</a>
             <a class="btn" href="http://127.0.0.1:47811/" target="_blank" rel="noopener">Programma già avviato? Apri</a>
             <button type="button" class="btn" id="demo">Vedi un esempio</button>

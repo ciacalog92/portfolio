@@ -8,8 +8,11 @@ I dati restano su questo Mac: la pagina si apre su http://127.0.0.1:47811
 
 PRIMA VOLTA
 1. Apri la cartella "IGroup Diagnosi".
-2. Tasto destro su "Avvia IGroup Diagnosi" > Apri > Apri
-   (serve solo la prima volta: il Mac chiede conferma perche il file arriva da internet).
+2. Doppio clic su "Avvia IGroup Diagnosi". Il Mac dice che non puo verificare il file:
+   premi "Fine" (NON "Sposta nel cestino").
+   Poi Impostazioni di Sistema > Privacy e sicurezza > in fondo "Apri comunque",
+   inserisci la password del Mac e conferma "Apri". Serve solo la prima volta.
+   L'avviso compare perche il programma non e firmato con un account sviluppatore Apple.
 3. Se il Mac chiede di installare gli "Strumenti da riga di comando", premi Installa,
    aspetta la fine e riapri "Avvia IGroup Diagnosi".
 4. La prima volta scarica i componenti necessari (1-2 minuti, serve internet).
