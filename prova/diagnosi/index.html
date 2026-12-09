@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#E6ECEF">
+<title>Diagnosi — IGroup Staff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<script>
+/* Dentro IGroup Staff (prova) carica la barra comune; nel programma sul Mac la pagina sta da sola. */
+(function () {
+  var inStaff = /\/prova\/diagnosi\//.test(location.pathname);
+  window.DG_STAFF = inStaff;
+  if (!inStaff) return;
+  document.write('<link rel="icon" href="../../favicon.ico"><link rel="apple-touch-icon" href="../../logo192.png"><link rel="manifest" href="../manifest.json"><link rel="stylesheet" href="../staff/staff.css?v=7bc24afb">');
+  document.write('<script defer src="../staff/staff.js?v=b8524804"><\/script>');
+})();
+</script>
+<style>
+  :root{
+    --mat:#E6ECEF;--mat-line:#D3DCE1;--ink:#1B2A36;--ink-2:#4E5D69;--paper:#FFFFFF;
+    --blue:#1561D6;--tape:#FFC83D;--done:#1E8A57;--warn:#B7791F;--red:#C4291C;
+    --f:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{margin:0}
+  body{background-color:var(--mat);background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+    background-size:28px 28px;background-position:-1px -1px;color:var(--ink);font-family:var(--f);font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased}
+  button,input,textarea{font:inherit;color:inherit}
+  .banner{background:var(--tape);color:var(--ink);text-align:center;font:700 12px/1 var(--f);font-stretch:75%;letter-spacing:.02em;padding:9px 12px}
+  .wrap{max-width:1180px;margin:0 auto;padding:36px max(20px,env(safe-area-inset-right,0px)) 72px max(20px,env(safe-area-inset-left,0px))}
+
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 32px;flex-wrap:wrap;margin-bottom:30px}
+  .kick{font-size:17px;font-weight:500;color:var(--ink-2);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+  .live{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;font-stretch:85%;background:var(--paper);border-radius:999px;padding:5px 11px 5px 9px}
+  .live::before{content:"";width:9px;height:9px;border-radius:50%;background:#9AA7B1}
+  .live.on::before{background:var(--done);box-shadow:0 0 0 3px rgba(30,138,87,.2)}
+  h1{margin:0;font-weight:800;font-stretch:125%;font-size:clamp(36px,6.4vw,76px);line-height:.95;letter-spacing:-.025em;text-transform:uppercase;max-width:15ch}
+  .btn{font:600 15px/1 var(--f);font-stretch:92%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:999px;padding:12px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+  .btn:hover{background:var(--ink);color:#fff}
+  .btn.dark{background:var(--ink);color:#fff}.btn.dark:hover{background:#000}
+  .btn svg{width:18px;height:18px}
+  .btn:focus-visible,.t-b:focus-visible,.tab:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(21,97,214,.3)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .paper{background:var(--paper);border-radius:14px;padding:24px}
+  .ticket{position:relative;background:var(--paper);padding:26px 24px 24px;
+    -webkit-mask:radial-gradient(circle at 6px 0,transparent 4px,#000 4.5px) top left/12px 100% repeat-x;mask:radial-gradient(circle at 6px 0,transparent 4px,#000 4.5px) top left/12px 100% repeat-x;
+    filter:drop-shadow(0 1px 0 rgba(27,42,54,.10)) drop-shadow(0 6px 10px rgba(27,42,54,.08))}
+  .lbl{font-size:12px;font-weight:700;font-stretch:80%;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);margin:0 0 10px}
+  h2{margin:0 0 6px;font-weight:800;font-stretch:118%;font-size:28px;line-height:1.02;letter-spacing:-.015em}
+  h3{margin:0 0 14px;font-weight:800;font-stretch:118%;font-size:22px;letter-spacing:-.01em}
+  .sub{margin:0;color:var(--ink-2);font-size:15.5px;line-height:1.5}
+
+  /* attesa */
+  .wait{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+  .wait .ticket{display:flex;flex-direction:column;justify-content:center;min-height:300px}
+  .steps{list-style:none;counter-reset:s;margin:22px 0 0;padding:0;display:grid;gap:14px}
+  .steps li{counter-increment:s;display:grid;grid-template-columns:38px 1fr;gap:12px;align-items:start;font-size:16px;line-height:1.4}
+  .steps li::before{content:counter(s);width:38px;height:38px;border-radius:50%;background:var(--mat);display:grid;place-items:center;font-weight:800;font-stretch:110%}
+  .steps b{display:block}
+  .steps span{color:var(--ink-2);font-size:14.5px}
+  .art{display:grid;place-items:center;background:var(--paper);border-radius:14px;min-height:300px;padding:20px}
+  .art svg{width:min(260px,80%);height:auto;color:var(--ink)}
+  @keyframes plug{0%,15%{transform:translateY(26px)}45%,85%{transform:translateY(0)}100%{transform:translateY(26px)}}
+  @keyframes glow{0%,40%{opacity:0}55%,85%{opacity:1}100%{opacity:0}}
+  .art .cable{animation:plug 3.2s cubic-bezier(.4,.1,.2,1) infinite}
+  .art .spark{animation:glow 3.2s ease infinite}
+  .msg{display:flex;gap:16px;align-items:center}
+  .spin{width:34px;height:34px;flex-shrink:0;border-radius:50%;border:4px solid var(--mat);border-top-color:var(--blue);animation:sp 0.9s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .msg.warn .spin{border-top-color:var(--tape)}
+  .msg.bad .spin{animation:none;border-color:#F3C9C4;border-top-color:#F3C9C4}
+
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tab{font:600 14px/1 var(--f);border:2px solid transparent;background:var(--paper);border-radius:999px;padding:9px 14px;cursor:pointer}
+  .tab.on{border-color:var(--ink)}
+
+  /* rapporto */
+  .rep{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+  .c12{grid-column:span 12}.c7{grid-column:span 7}.c5{grid-column:span 5}.c6{grid-column:span 6}
+  .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start}
+  .dev{margin:0;font-weight:800;font-stretch:125%;font-size:clamp(30px,4.6vw,52px);line-height:.95;letter-spacing:-.02em;text-transform:uppercase}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{background:var(--mat);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+  .verdict{transform:rotate(-7deg);font:800 18px/1 var(--f);font-stretch:70%;letter-spacing:.07em;text-transform:uppercase;padding:9px 12px;border:3px solid currentColor;border-radius:6px;text-align:center;margin:6px 6px 0 0}
+  .verdict small{display:block;font-size:11px;letter-spacing:.04em;margin-top:4px;font-stretch:80%}
+  .v-ok{color:var(--done)}.v-attenzione{color:var(--warn)}.v-ko{color:var(--red)}
+  .big{display:flex;align-items:baseline;gap:10px}
+  .big b{font-weight:800;font-stretch:120%;font-size:72px;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .big span{font-size:15px;color:var(--ink-2)}
+  .gauge{height:14px;border-radius:999px;background:var(--mat);overflow:hidden;margin:16px 0 18px;position:relative}
+  .gauge i{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--done);transform-origin:left;animation:fill .9s cubic-bezier(.2,.8,.2,1) both}
+  .gauge.attenzione i{background:var(--tape)}.gauge.ko i{background:var(--red)}
+  .gauge::after{content:"";position:absolute;top:-3px;bottom:-3px;left:80%;width:2px;background:var(--ink);opacity:.35}
+  @keyframes fill{from{transform:scaleX(0)}}
+  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin:0}
+  .facts div{min-width:0}
+  .facts dt{font-size:13px;color:var(--ink-2);margin:0 0 2px}
+  .facts dd{margin:0;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .bar{height:12px;border-radius:999px;background:var(--mat);overflow:hidden;margin:12px 0 8px}
+  .bar i{display:block;height:100%;background:var(--ink);border-radius:999px;animation:fill .9s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+  .checks{list-style:none;margin:0;padding:0}
+  .checks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:13px 0;border-top:1.5px dashed var(--mat-line)}
+  .checks li:first-child{border-top:0;padding-top:0}
+  .checks b{font-size:16px}
+  .checks p{grid-column:1;margin:0;color:var(--ink-2);font-size:14.5px;line-height:1.4}
+  .stamp{grid-row:1 / span 2;grid-column:2;transform:rotate(-6deg);font:800 12px/1 var(--f);font-stretch:70%;letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border:2px solid currentColor;border-radius:5px;white-space:nowrap}
+  .s-ok{color:var(--done)}.s-attenzione{color:var(--warn)}.s-ko{color:var(--red)}.s-info{color:var(--ink-2)}
+  .ids{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px 18px;margin:0}
+  .ids dt{font-size:13px;color:var(--ink-2);margin:0 0 2px}
+  .ids dd{margin:0;font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px}
+  .copy{border:0;background:var(--mat);border-radius:6px;padding:3px 7px;font:600 11px var(--f);cursor:pointer;color:var(--ink-2)}
+  .copy:hover{background:var(--ink);color:#fff}
+  .tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  .test{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--mat);border-radius:12px;padding:8px 8px 8px 14px;min-height:52px}
+  .test span{font-size:15px;font-weight:600;line-height:1.2}
+  .tb{display:flex;gap:4px;flex-shrink:0}
+  .t-b{font:700 13px/1 var(--f);font-stretch:85%;border:2px solid transparent;background:var(--paper);border-radius:8px;padding:8px 10px;cursor:pointer;color:var(--ink-2)}
+  .t-b[aria-pressed="true"][data-v="ok"]{border-color:var(--done);color:var(--done);background:#E6F4EC}
+  .t-b[aria-pressed="true"][data-v="ko"]{border-color:var(--red);color:var(--red);background:#FBE7E5}
+  .t-b[aria-pressed="true"][data-v="na"]{border-color:var(--ink-2);color:var(--ink)}
+  .tsum{font-size:14px;color:var(--ink-2);margin:12px 0 0}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px;margin-top:16px}
+  .inp{width:100%;border:2px solid transparent;background:var(--mat);border-radius:12px;padding:11px 13px;font-size:15px;outline:none}
+  .inp:focus{border-color:var(--ink);background:#fff}
+  label.l{display:block;font-size:13px;font-weight:600;margin:0 0 6px}
+  textarea.inp{min-height:46px;resize:vertical}
+  .note{font-size:13.5px;color:var(--ink-2);line-height:1.5;margin:14px 0 0}
+  .toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  body.st-has-tabs .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+
+  @keyframes print{from{transform:translateY(-22px);opacity:0;clip-path:inset(0 0 100% 0)}to{transform:none;opacity:1;clip-path:inset(0 0 0 0)}}
+  .rep>*{animation:print .5s cubic-bezier(.2,.8,.2,1) both}
+
+  @media (max-width:900px){.c7,.c5,.c6{grid-column:span 12}.wait{grid-template-columns:1fr}.art{min-height:220px}.wait .ticket{min-height:0}}
+  @media (max-width:600px){.wrap{padding-top:26px}.paper,.ticket{padding:20px 18px}.head{grid-template-columns:1fr}.verdict{justify-self:start}.big b{font-size:58px}.row2{grid-template-columns:1fr}.btn{padding:11px 15px;font-size:14px}}
+  @media (prefers-reduced-motion:reduce){.rep>*,.gauge i,.bar i,.art .cable,.art .spark,.spin{animation:none}}
+
+  /* stampa / PDF */
+  @page{size:A4;margin:12mm}
+  @media print{
+    body{background:#fff!important;font-size:10pt}
+    .banner,.st-top,.st-tabs,.top .actions,.noprint,.tabs,.toast,.copy{display:none!important}
+    body.st-has-tabs{padding:0!important}
+    .wrap{padding:0;max-width:none}
+    .top{margin-bottom:10px}
+    h1{font-size:22pt}
+    .rep{gap:8px}
+    .rep>*{animation:none;break-inside:avoid}
+    .ticket{-webkit-mask:none;mask:none;filter:none;border:1px solid #bbb}
+    .paper,.ticket{padding:12px 14px;border:1px solid #bbb}
+    .test{background:#fff;border:1px solid #ccc;min-height:0;padding:4px 6px 4px 10px}
+    .t-b:not([aria-pressed="true"]){display:none}
+    .tests{grid-template-columns:repeat(3,1fr);gap:4px}
+    .inp{background:#fff;border:1px solid #ccc}
+    .big b{font-size:40pt}
+    .c7{grid-column:span 7}.c5{grid-column:span 5}
+  }
+</style>
+</head>
+<body data-staff="diagnosi" data-base="../">
+  <div class="banner" id="banner" hidden>PAGINA DI PROVA · IGroup Staff</div>
+  <main class="wrap">
+    <div class="top">
+      <div>
+        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span></p>
+        <h1>Diagnosi dispositivo</h1>
+      </div>
+      <div class="actions" id="topActions" hidden>
+        <button type="button" class="btn" id="redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Rileggi</button>
+        <button type="button" class="btn dark" id="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg>Stampa o PDF</button>
+      </div>
+    </div>
+
+    <div class="tabs" id="tabs" hidden></div>
+
+    <!-- programma non avviato (solo dentro IGroup Staff) -->
+    <section id="v-setup" hidden>
+      <div class="wait">
+        <div class="ticket">
+          <p class="lbl">Prima volta su questo Mac</p>
+          <h2>Avvia IGroup Diagnosi sul Mac</h2>
+          <p class="sub">Il browser non può leggere un iPhone collegato via cavo: lo fa un piccolo programma che si installa una volta sola sul Mac del negozio.</p>
+          <ol class="steps">
+            <li><div><b>Scarica il programma</b><span>Apri lo zip: compare la cartella “IGroup Diagnosi”.</span></div></li>
+            <li><div><b>Apri “Avvia IGroup Diagnosi”</b><span>La prima volta: tasto destro, “Apri”, poi conferma. Prepara tutto da solo in un paio di minuti.</span></div></li>
+            <li><div><b>Collega il dispositivo e tocca “Autorizza”</b><span>La pagina della diagnosi si apre da sola nel browser.</span></div></li>
+          </ol>
+          <div class="actions" style="margin-top:24px">
+            <a class="btn dark" href="./igroup-diagnosi-mac.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Scarica per Mac</a>
+            <a class="btn" href="http://127.0.0.1:47811/" target="_blank" rel="noopener">Programma già avviato? Apri</a>
+            <button type="button" class="btn" id="demo">Vedi un esempio</button>
+          </div>
+        </div>
+        <div class="art" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- in attesa del dispositivo -->
+    <section id="v-wait" hidden>
+      <div class="wait">
+        <div class="ticket">
+          <p class="lbl">Pronto</p>
+          <h2 id="w-title">Collega un iPhone o un iPad</h2>
+          <div class="msg" id="w-msg" hidden><span class="spin"></span><p class="sub" id="w-text"></p></div>
+          <ol class="steps" id="w-steps">
+            <li><div><b>Collega il cavo al Mac</b><span>Meglio un cavo originale, direttamente al Mac.</span></div></li>
+            <li><div><b>Sblocca il dispositivo e tocca “Autorizza”</b><span>Poi inserisci il codice del dispositivo.</span></div></li>
+            <li><div><b>La diagnosi parte da sola</b><span>Batteria, memoria, identificativi e attivazione in pochi secondi.</span></div></li>
+          </ol>
+        </div>
+        <div class="art" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- rapporto -->
+    <section id="v-rep" hidden></section>
+  </main>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var HELPER = 'http://127.0.0.1:47811';
+  var onHelper = location.origin === HELPER || location.origin === 'http://localhost:47811';
+  var API = onHelper ? '' : HELPER;
+  var TESTS = ['Schermo e touch', 'Face ID o Touch ID', 'Fotocamera posteriore', 'Fotocamera anteriore', 'Flash', 'Altoparlante', 'Capsula auricolare', 'Microfoni',
+    'Tasti volume', 'Tasto laterale', 'Vibrazione', 'Sensore di prossimità', 'Wi‑Fi', 'Bluetooth', 'Rete cellulare e SIM', 'Ricarica wireless'];
+  var ui = { devs: [], sel: null, rep: null, demo: false, live: false, fails: 0, shownFor: null };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 2200); }
+  function show(v) { ['v-setup', 'v-wait', 'v-rep'].forEach(function (id) { $(id).hidden = id !== v; }); $('topActions').hidden = v !== 'v-rep'; }
+  function gb(b) { return b == null ? '—' : (b / 1e9).toFixed(b >= 1e11 ? 0 : 1).replace('.', ',') + ' GB'; }
+  function taglio(b) { if (!b) return ''; var g = b / 1e9, t = [16, 32, 64, 128, 256, 512, 1024, 2048].filter(function (x) { return x >= g * 0.9; })[0]; return t ? (t >= 1024 ? (t / 1024) + ' TB' : t + ' GB') : ''; }
+  function sino(v) { return v === true ? 'Sì' : v === false ? 'No' : '—'; }
+
+  /* ---------- disegno: telefono e cavo ---------- */
+  var ART = '<svg viewBox="0 0 200 240" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">'
+    + '<rect x="58" y="8" width="84" height="168" rx="18" fill="#fff"/><path d="M88 22h24"/><rect x="70" y="36" width="60" height="112" rx="6" stroke-width="3" stroke="#D3DCE1"/>'
+    + '<path class="spark" d="M100 76v20m-10-10h20" stroke="#1E8A57" stroke-width="6"/>'
+    + '<g class="cable"><rect x="88" y="182" width="24" height="22" rx="4" fill="#1B2A36"/><path d="M100 204v32"/></g>'
+    + '</svg>';
+  document.querySelectorAll('.art').forEach(function (a) { a.innerHTML = ART; });
+
+  /* ---------- collegamento al programma ---------- */
+  function get(path) { return fetch(API + path, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function setLive(on) {
+    ui.live = on;
+    var l = $('live');
+    l.classList.toggle('on', on);
+    l.textContent = ui.demo ? 'Esempio' : on ? 'Programma attivo' : 'Programma non attivo';
+  }
+
+  function poll() {
+    if (ui.demo) return;
+    get('/api/stato').then(function (s) {
+      ui.fails = 0; setLive(true);
+      ui.devs = s.dispositivi || [];
+      if (ui.sel && !ui.devs.some(function (d) { return d.udid === ui.sel; })) { ui.sel = null; }
+      if (!ui.sel && ui.devs.length) ui.sel = (ui.devs.filter(function (d) { return d.stato === 'pronto'; })[0] || ui.devs[0]).udid;
+      tabs(); render();
+    }).catch(function () {
+      ui.fails++;
+      setLive(false);
+      if (ui.fails >= 1 && !ui.rep) { show(onHelper ? 'v-wait' : 'v-setup'); if (onHelper) waitMsg('Il programma non risponde: riaprilo dal Mac.', 'bad'); }
+    }).then(function () { setTimeout(poll, ui.live ? 1500 : 4000); });
+  }
+
+  function tabs() {
+    var t = $('tabs');
+    t.hidden = ui.devs.length < 2;
+    t.innerHTML = ui.devs.map(function (d) { return '<button type="button" class="tab' + (d.udid === ui.sel ? ' on' : '') + '" data-u="' + esc(d.udid) + '">' + esc(d.modello || d.nome || 'Dispositivo') + '</button>'; }).join('');
+  }
+
+  function waitMsg(text, cls) {
+    $('w-msg').hidden = !text; $('w-steps').hidden = !!text;
+    $('w-msg').className = 'msg' + (cls ? ' ' + cls : '');
+    $('w-text').textContent = text || '';
+  }
+
+  function render() {
+    var d = ui.devs.filter(function (x) { return x.udid === ui.sel; })[0];
+    if (!d) { ui.rep = null; ui.shownFor = null; show('v-wait'); $('w-title').textContent = 'Collega un iPhone o un iPad'; waitMsg(''); return; }
+    if (d.stato === 'pronto') {
+      if (ui.shownFor === d.udid + '|' + d.aggiornato) return;
+      get('/api/diagnosi?udid=' + encodeURIComponent(d.udid)).then(function (rep) { ui.shownFor = d.udid + '|' + d.aggiornato; ui.rep = rep; report(); });
+      return;
+    }
+    ui.rep = null; ui.shownFor = null;
+    show('v-wait');
+    var titoli = { collegato: 'Dispositivo collegato', lettura: 'Diagnosi in corso', autorizza: 'Tocca “Autorizza”', sblocca: 'Sblocca il dispositivo', rifiutato: 'Autorizzazione rifiutata', scollegato: 'Dispositivo scollegato', errore: 'Lettura non riuscita' };
+    $('w-title').textContent = titoli[d.stato] || 'Dispositivo collegato';
+    waitMsg(d.messaggio || 'Attendi…', d.stato === 'rifiutato' || d.stato === 'errore' ? 'bad' : d.stato === 'sblocca' || d.stato === 'autorizza' ? 'warn' : '');
+  }
+
+  /* ---------- rapporto ---------- */
+  function verdetto(c) {
+    if (c.some(function (x) { return x[1] === 'ko'; })) return ['ko', 'Da riparare', 'Problemi rilevati'];
+    if (c.some(function (x) { return x[1] === 'attenzione'; })) return ['attenzione', 'Da verificare', 'Alcuni punti da controllare'];
+    return ['ok', 'Tutto ok', 'Nessun problema rilevato'];
+  }
+  function testsKey() { var r = ui.rep || {}; return 'dg_test_' + ((r.dispositivo || {}).seriale || (r.dispositivo || {}).udid || 'x'); }
+  function loadTests() { try { return JSON.parse(localStorage.getItem(testsKey())) || {}; } catch (e) { return {}; } }
+  function saveTests(t) { try { localStorage.setItem(testsKey(), JSON.stringify(t)); } catch (e) {} }
+
+  function report() {
+    var r = ui.rep, d = r.dispositivo || {}, b = r.batteria || {}, m = r.memoria || {}, c = r.controlli || [];
+    var v = verdetto(c), t = loadTests();
+    var sal = b.salute, salCls = sal == null ? '' : sal >= 85 ? '' : sal >= 80 ? ' attenzione' : ' ko';
+    var tot = m.dati || m.totale, lib = m.libera, usata = tot && lib != null ? Math.max(0, Math.min(100, (1 - lib / tot) * 100)) : null;
+    var idr = function (k, val, copy) { return val ? '<div><dt>' + k + '</dt><dd>' + esc(val) + (copy ? ' <button type="button" class="copy" data-copy="' + esc(val) + '">Copia</button>' : '') + '</dd></div>' : ''; };
+    var lettura = r.letto ? new Date(r.letto).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '';
+
+    $('v-rep').innerHTML = '<div class="rep">'
+      + '<div class="ticket c12"><div class="head"><div>'
+      + '<p class="lbl">' + esc(d.nome || 'Dispositivo') + (lettura ? ' · letto il ' + esc(lettura) : '') + '</p>'
+      + '<p class="dev">' + esc(d.modello || d.product_type || 'Dispositivo') + '</p>'
+      + '<div class="meta">' + [taglio(m.totale), d.ios ? (d.tipo === 'iPad' ? 'iPadOS ' : 'iOS ') + d.ios : '', d.seriale ? 'S/N ' + d.seriale : '', d.imei ? 'IMEI ' + d.imei : ''].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>'
+      + '</div><div class="verdict v-' + v[0] + '">' + v[1] + '<small>' + v[2] + '</small></div></div></div>'
+
+      + '<div class="paper c5"><p class="lbl">Batteria</p>'
+      + '<div class="big"><b>' + (sal == null ? '—' : sal + '%') + '</b><span>salute' + (b.fonte_salute && b.fonte_salute !== 'MaximumCapacityPercent' ? ' stimata' : '') + '</span></div>'
+      + '<div class="gauge' + salCls + '" title="La riga indica la soglia dell\'80%"><i style="width:' + (sal == null ? 0 : sal) + '%"></i></div>'
+      + '<dl class="facts">'
+      + '<div><dt>Cicli</dt><dd>' + (b.cicli == null ? '—' : b.cicli) + '</dd></div>'
+      + '<div><dt>Carica attuale</dt><dd>' + (b.livello == null ? '—' : b.livello + '%') + (b.in_carica ? ' ⚡' : '') + '</dd></div>'
+      + '<div><dt>Temperatura</dt><dd>' + (b.temperatura == null ? '—' : String(b.temperatura).replace('.', ',') + ' °C') + '</dd></div>'
+      + '<div><dt>Capacità</dt><dd>' + (b.capacita_attuale && b.capacita_progetto ? b.capacita_attuale + ' / ' + b.capacita_progetto + ' mAh' : '—') + '</dd></div>'
+      + '</dl></div>'
+
+      + '<div class="paper c7"><p class="lbl">Controlli automatici</p><ul class="checks">'
+      + c.map(function (x) { var s = { ok: 'OK', attenzione: 'Verifica', ko: 'Problema', info: 'Info' }[x[1]]; return '<li><b>' + esc(x[0]) + '</b><span class="stamp s-' + x[1] + '">' + s + '</span><p>' + esc(x[2]) + '</p></li>'; }).join('')
+      + '</ul></div>'
+
+      + '<div class="paper c5"><p class="lbl">Memoria</p>'
+      + '<div class="big"><b style="font-size:44px">' + gb(lib) + '</b><span>liberi su ' + gb(tot) + '</span></div>'
+      + (usata == null ? '' : '<div class="bar"><i style="width:' + usata.toFixed(1) + '%"></i></div><p class="sub" style="font-size:14px">' + usata.toFixed(0) + '% occupato</p>')
+      + '<dl class="facts" style="margin-top:16px"><div><dt>Attivazione</dt><dd>' + esc(d.attivazione === 'Activated' ? 'Attivato' : d.attivazione || '—') + '</dd></div><div><dt>Trova il mio</dt><dd>' + (r.trova_il_mio === true ? 'Attivo' : r.trova_il_mio === false ? 'Disattivato' : '—') + '</dd></div></dl>'
+      + '</div>'
+
+      + '<div class="paper c7"><p class="lbl">Identificativi</p><dl class="ids">'
+      + idr('Numero di serie', d.seriale, 1) + idr('IMEI', d.imei, 1) + idr('IMEI 2', d.imei2, 1) + idr('Modello (codice)', d.model_number) + idr('Identificativo', d.product_type)
+      + idr('Versione', d.ios ? d.ios + (d.build ? ' (' + d.build + ')' : '') : '') + idr('Modem', d.baseband) + idr('Wi‑Fi', d.wifi) + idr('Bluetooth', d.bluetooth) + idr('UDID', d.udid, 1)
+      + '</dl></div>'
+
+      + '<div class="paper c12"><p class="lbl">Test manuali</p><h3>Prova le funzioni sul dispositivo</h3>'
+      + '<div class="tests">' + TESTS.map(function (n, i) {
+          var val = (t.esiti || {})[i] || '';
+          return '<div class="test"><span>' + esc(n) + '</span><div class="tb" role="group" aria-label="' + esc(n) + '">'
+            + [['ok', 'OK'], ['ko', 'KO'], ['na', '—']].map(function (o) { return '<button type="button" class="t-b" data-t="' + i + '" data-v="' + o[0] + '" aria-pressed="' + (val === o[0]) + '">' + o[1] + '</button>'; }).join('')
+            + '</div></div>';
+        }).join('') + '</div>'
+      + '<p class="tsum" id="tsum"></p>'
+      + '<div class="row2"><div><label class="l" for="tec">Tecnico</label><input class="inp" id="tec" value="' + esc(t.tecnico || '') + '" autocomplete="off"></div>'
+      + '<div><label class="l" for="tnote">Note</label><textarea class="inp" id="tnote" rows="1">' + esc(t.note || '') + '</textarea></div></div>'
+      + '<p class="note">I controlli automatici leggono i dati del dispositivo (batteria, memoria, modem, attivazione). Schermo, fotocamere, audio, tasti e sensori si provano a mano: segna OK o KO e la scheda li riporta nel PDF.</p>'
+      + '</div>'
+      + '</div>';
+    show('v-rep');
+    tsum();
+  }
+
+  function tsum() {
+    var t = loadTests(), e = t.esiti || {}, ok = 0, ko = [], fatti = 0;
+    TESTS.forEach(function (n, i) { if (e[i]) fatti++; if (e[i] === 'ok') ok++; if (e[i] === 'ko') ko.push(n); });
+    var el = $('tsum'); if (!el) return;
+    el.textContent = fatti ? (fatti + ' di ' + TESTS.length + ' provati' + (ko.length ? ' · da riparare: ' + ko.join(', ') : ' · nessun guasto trovato')) : 'Nessun test segnato.';
+  }
+
+  /* ---------- eventi ---------- */
+  document.addEventListener('click', function (e) {
+    var tb = e.target.closest('.t-b');
+    if (tb) {
+      var t = loadTests(); t.esiti = t.esiti || {};
+      var i = tb.getAttribute('data-t'), v = tb.getAttribute('data-v');
+      t.esiti[i] = t.esiti[i] === v ? '' : v;
+      saveTests(t);
+      tb.parentNode.querySelectorAll('.t-b').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === t.esiti[i])); });
+      tsum(); return;
+    }
+    var cp = e.target.closest('.copy');
+    if (cp) { (navigator.clipboard ? navigator.clipboard.writeText(cp.getAttribute('data-copy')) : Promise.reject()).then(function () { toast('Copiato'); }, function () { toast('Copia non riuscita'); }); return; }
+    var tab = e.target.closest('.tab');
+    if (tab) { ui.sel = tab.getAttribute('data-u'); ui.shownFor = null; tabs(); render(); }
+  });
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'tec' || e.target.id === 'tnote') { var t = loadTests(); t.tecnico = $('tec').value; t.note = $('tnote').value; saveTests(t); }
+  });
+  $('print').addEventListener('click', function () {
+    var d = (ui.rep || {}).dispositivo || {}, old = document.title;
+    document.title = 'Diagnosi ' + (d.modello || '') + ' ' + (d.seriale || '');
+    window.print();
+    setTimeout(function () { document.title = old; }, 1500);
+  });
+  $('redo').addEventListener('click', function () {
+    if (ui.demo) { report(); toast('Esempio riletto'); return; }
+    fetch(API + '/api/rifai?udid=' + encodeURIComponent(ui.sel || ''), { method: 'POST' }).then(function (r) {
+      if (!r.ok) throw 0; ui.shownFor = null; toast('Rileggo il dispositivo…');
+    }).catch(function () { toast('Il dispositivo non è collegato'); });
+  });
+  $('demo').addEventListener('click', function () {
+    ui.demo = true; setLive(false);
+    ui.rep = DEMO; ui.devs = [{ udid: 'demo', stato: 'pronto' }]; ui.sel = 'demo';
+    report();
+  });
+
+  /* esempio usato da "Vedi un esempio" (gli stessi dati del programma avviato con --demo) */
+  var DEMO = { letto: new Date().toISOString(),
+    dispositivo: { nome: 'iPhone di Giulia', modello: 'iPhone 13 Pro', tipo: 'iPhone', product_type: 'iPhone14,2', model_number: 'MLVF3QL/A', ios: '18.6.2', build: '22G100', seriale: 'F2LXK0QJ0D', imei: '356789104523871', imei2: '356789104598264', udid: '00008110-001A2B3C4D5E801E', wifi: 'a4:c3:f0:12:9e:3b', bluetooth: 'a4:c3:f0:12:9e:3c', baseband: '6.00.00', attivazione: 'Activated' },
+    memoria: { totale: 256000000000, dati: 243000000000, libera: 9800000000 }, trova_il_mio: true,
+    batteria: { livello: 64, salute: 79, fonte_salute: 'NominalChargeCapacity', cicli: 912, temperatura: 31.4, in_carica: true, alimentato: true, carica_completa: false, capacita_progetto: 3095, capacita_attuale: 2445 },
+    controlli: [['Salute batteria', 'ko', "79%: sotto l'80%, sostituzione consigliata."], ['Cicli di ricarica', 'attenzione', '912 cicli: batteria molto usata.'], ['Temperatura batteria', 'ok', '31,4 °C.'],
+      ['Ricarica dal cavo', 'ok', "Riconosce l'alimentazione dal cavo e si sta caricando."], ['Spazio libero', 'attenzione', '9,8 GB liberi (4%): memoria quasi piena, può rallentare il telefono.'],
+      ['Attivazione', 'ok', 'Attivato.'], ['Trova il mio', 'attenzione', 'Attivo: per la riparazione chiedi al cliente di disattivarlo.'], ['Modem e rete', 'ok', 'IMEI letto: 356789104523871.']] };
+
+  if (window.DG_STAFF) $('banner').hidden = false;
+  if (onHelper) { $('kick').textContent = 'IGroup Diagnosi · su questo Mac'; show('v-wait'); }
+  else show('v-setup');
+  poll();
+})();
+</script>
+</body>
+</html>

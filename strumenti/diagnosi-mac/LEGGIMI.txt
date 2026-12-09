@@ -1,0 +1,29 @@
+IGROUP DIAGNOSI - per Mac
+=========================
+
+Legge un iPhone o un iPad collegato con il cavo e prepara la diagnosi:
+modello, numero di serie, IMEI, versione di iOS, salute e cicli della batteria,
+temperatura, ricarica dal cavo, memoria, attivazione e "Trova il mio".
+I dati restano su questo Mac: la pagina si apre su http://127.0.0.1:47811
+
+PRIMA VOLTA
+1. Apri la cartella "IGroup Diagnosi".
+2. Tasto destro su "Avvia IGroup Diagnosi" > Apri > Apri
+   (serve solo la prima volta: il Mac chiede conferma perche il file arriva da internet).
+3. Se il Mac chiede di installare gli "Strumenti da riga di comando", premi Installa,
+   aspetta la fine e riapri "Avvia IGroup Diagnosi".
+4. La prima volta scarica i componenti necessari (1-2 minuti, serve internet).
+
+OGNI GIORNO
+1. Doppio clic su "Avvia IGroup Diagnosi": si apre il browser con la pagina della diagnosi.
+2. Collega il dispositivo con il cavo, sbloccalo e tocca "Autorizza", poi il codice.
+3. La diagnosi parte da sola. Segna i test manuali e premi "Stampa o PDF".
+4. Per chiudere il programma chiudi la finestra del Terminale.
+
+PROVA SENZA DISPOSITIVO
+Dal Terminale, nella cartella:  ./"Avvia IGroup Diagnosi.command" --demo
+
+NOTE
+- La salute della batteria e calcolata dai dati del dispositivo e puo differire di
+  1-2 punti da quella mostrata in Impostazioni > Batteria.
+- Schermo, fotocamere, audio, tasti e sensori si provano a mano con la lista "Test manuali".
