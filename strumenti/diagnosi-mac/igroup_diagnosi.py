@@ -23,11 +23,62 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.4'
+VERSIONE = '1.5'
 PORTA = 47811
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
 # pagine che possono leggere lo stato del programma (IGroup Staff online)
 ORIGINI = {'https://ciacalog92.github.io', 'null'}
+SOLO_LOCALE = False  # --solo-questo-mac: niente accesso dall'iPad
+
+
+def _chiave():
+    """Chiave segreta per aprire la diagnosi da un altro dispositivo (iPad) sulla rete del negozio.
+    Resta la stessa tra un avvio e l'altro, così il segnalibro sull'iPad continua a funzionare."""
+    import secrets
+    for cartella in (os.path.expanduser('~/Library/Application Support/IGroup Diagnosi'), CARTELLA):
+        f = os.path.join(cartella, 'chiave-ipad.txt')
+        try:
+            with open(f) as h:
+                k = h.read().strip()
+            if len(k) >= 10:
+                return k
+        except OSError:
+            pass
+        try:
+            os.makedirs(cartella, exist_ok=True)
+            k = secrets.token_urlsafe(12)
+            with open(f, 'w') as h:
+                h.write(k)
+            os.chmod(f, 0o600)
+            return k
+        except OSError:
+            continue
+    return secrets.token_urlsafe(12)
+
+
+CHIAVE = None
+
+
+def ip_rete():
+    """Indirizzo del Mac sulla rete locale (nessun dato viene inviato)."""
+    import socket
+    try:
+        so = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        so.connect(('10.255.255.255', 1))
+        ip = so.getsockname()[0]
+        so.close()
+        return None if ip.startswith('127.') else ip
+    except OSError:
+        return None
+
+
+def nome_bonjour():
+    import subprocess
+    try:
+        n = subprocess.run(['scutil', '--get', 'LocalHostName'], capture_output=True, text=True, timeout=2).stdout.strip()
+        return n + '.local' if n else None
+    except Exception:  # noqa: BLE001
+        return None
 
 ATTESA = 'Se sul dispositivo compare “Vuoi autorizzare questo computer?”, tocca Autorizza e inserisci il codice.'
 stato = {}            # udid -> {stato, messaggio, nome, modello, report, aggiornato}
@@ -511,6 +562,16 @@ class Pagina(BaseHTTPRequestHandler):
             self.send_header('Vary', 'Origin')
             self.send_header('Access-Control-Allow-Private-Network', 'true')
 
+    def _locale(self):
+        return self.client_address[0] in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+
+    def _autorizzato(self, u):
+        if self._locale():
+            return True
+        import hmac
+        k = self.headers.get('X-Chiave') or (parse_qs(u.query).get('k') or [''])[0]
+        return bool(CHIAVE) and hmac.compare_digest(k.encode(), CHIAVE.encode())
+
     def _json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False, default=str).encode('utf-8')
         self.send_response(code)
@@ -524,7 +585,7 @@ class Pagina(BaseHTTPRequestHandler):
         self.send_response(204)
         self._cors()
         self.send_header('Access-Control-Allow-Methods', 'GET, POST')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-IGroup')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-IGroup, X-Chiave')
         self.end_headers()
 
     def do_GET(self):
@@ -538,6 +599,14 @@ class Pagina(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b)
             return
+        if u.path.startswith('/api/') and not self._autorizzato(u):
+            return self._json({'errore': 'chiave mancante o sbagliata: riapri il link dal QR sul Mac'}, 403)
+        if u.path == '/api/rete':
+            if not self._locale():
+                return self._json({'errore': 'solo dal Mac'}, 403)
+            ip, bj = ip_rete(), nome_bonjour()
+            base = lambda h: 'http://%s:%d/?k=%s' % (h, PORTA, CHIAVE)
+            return self._json({'attivo': not SOLO_LOCALE, 'url': base(ip) if ip else None, 'bonjour': base(bj) if bj else None})
         if u.path == '/api/stato':
             with blocco:
                 lista = [{k: s.get(k) for k in ('udid', 'stato', 'messaggio', 'nome', 'modello', 'aggiornato')} for s in stato.values()]
@@ -552,7 +621,9 @@ class Pagina(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
-        if u.path == '/api/chiudi' and self.headers.get('X-IGroup') == '1':
+        if not self._autorizzato(u):
+            return self._json({'errore': 'chiave mancante o sbagliata'}, 403)
+        if u.path == '/api/chiudi' and self.headers.get('X-IGroup') == '1' and self._locale():
             self._json({'ok': True})
             log('chiuso per avviare una versione nuova')
             threading.Timer(0.2, lambda: os._exit(0)).start()
@@ -586,11 +657,14 @@ def avvia_server():
     """Avvia il server; se e gia aperta un'altra versione la chiude e prende il suo posto."""
     import urllib.request
     for tentativo in range(12):
-        try:
-            return ThreadingHTTPServer(('127.0.0.1', PORTA), Pagina)
-        except OSError:
-            pass
+        # prima controllo se risponde già un programma (anche una versione vecchia legata solo a 127.0.0.1)
         v = versione_aperta()
+        if v is None:
+            try:
+                return ThreadingHTTPServer(('127.0.0.1' if SOLO_LOCALE else '0.0.0.0', PORTA), Pagina)
+            except OSError:
+                time.sleep(0.5)
+                continue
         if v == VERSIONE:
             print('IGroup Diagnosi %s è già aperto: apro la pagina nel browser.' % VERSIONE)
             return None
@@ -613,7 +687,11 @@ def main():
     ap = argparse.ArgumentParser(description='IGroup Diagnosi')
     ap.add_argument('--demo', action='store_true', help='mostra dati di esempio, senza dispositivo')
     ap.add_argument('--no-browser', action='store_true', help='non aprire il browser')
+    ap.add_argument('--solo-questo-mac', action='store_true', help="non permettere l'accesso dall'iPad sulla rete del negozio")
     a = ap.parse_args()
+    global SOLO_LOCALE, CHIAVE
+    SOLO_LOCALE = a.solo_questo_mac
+    CHIAVE = _chiave()
     srv = avvia_server()
     if srv is None:
         if not a.no_browser:
@@ -632,6 +710,11 @@ def main():
     print('')
     print('  IGroup Diagnosi %s è pronto: %s' % (VERSIONE, url))
     print('  Collega un iPhone o un iPad con il cavo e tocca "Autorizza".')
+    if not SOLO_LOCALE:
+        ip = ip_rete()
+        if ip:
+            print('  Dall\'iPad (stessa rete Wi-Fi): tocca "Usa dall\'iPad" nella pagina e inquadra il QR.')
+            print('  Se il Mac chiede di accettare le connessioni in entrata per Python, tocca "Consenti".')
     print('  Per chiudere il programma chiudi questa finestra.')
     print('')
     if not a.no_browser:

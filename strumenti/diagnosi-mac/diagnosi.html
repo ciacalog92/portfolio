@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Diagnosi">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#E6ECEF">
 <title>Diagnosi — IGroup Staff</title>
@@ -39,6 +41,13 @@
   .live{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;font-stretch:85%;background:var(--paper);border-radius:999px;padding:5px 11px 5px 9px}
   .live::before{content:"";width:9px;height:9px;border-radius:50%;background:#9AA7B1}
   .ver{font-size:13px;color:var(--ink-2);font-stretch:85%}
+  .ipadbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 24px;align-items:center;background:var(--paper);border-radius:14px;padding:18px;margin:0 0 16px}
+  .ipadbox .qr{width:170px;height:170px;background:#fff;border:2px solid var(--mat);border-radius:12px;padding:8px}
+  .ipadbox .qr svg{width:100%;height:100%;display:block}
+  .ipadbox h3{margin:0 0 6px}
+  .ipadbox p{margin:0 0 8px;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+  .ipadbox code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--mat);border-radius:6px;padding:3px 6px;word-break:break-all}
+  @media (max-width:600px){.ipadbox{grid-template-columns:1fr}.ipadbox .qr{margin:0 auto}}
   .update{background:var(--tape);color:var(--ink);border-radius:14px;padding:14px 18px;margin:0 0 16px;font-size:15px;font-weight:600;line-height:1.45}
   .update a{color:var(--ink)}
   .live.on::before{background:var(--done);box-shadow:0 0 0 3px rgba(30,138,87,.2)}
@@ -199,7 +208,7 @@
   <main class="wrap">
     <div class="top">
       <div>
-        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span></p>
+        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span><button type="button" class="btn noprint" id="ipadbtn" hidden style="padding:6px 12px;font-size:13px">Usa dall’iPad</button></p>
         <h1>Diagnosi dispositivo</h1>
       </div>
       <div class="actions" id="topActions" hidden>
@@ -209,6 +218,7 @@
       </div>
     </div>
 
+    <div class="ipadbox noprint" id="ipadbox" hidden></div>
     <p class="update" id="upd" hidden>Questo Mac usa una versione vecchia di IGroup Diagnosi. Chiudi la finestra del Terminale del programma, scarica lo zip dalla pagina Diagnosi di IGroup Staff, sostituisci la cartella e riaprilo.</p>
     <div class="tabs" id="tabs" hidden></div>
 
@@ -266,7 +276,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 (function () {
   'use strict';
   var HELPER = 'http://127.0.0.1:47811';
-  var onHelper = location.origin === HELPER || location.origin === 'http://localhost:47811';
+  // la pagina è servita dal programma: dal Mac stesso (127.0.0.1) o dall'iPad sulla rete del negozio
+  var onHelper = location.protocol === 'http:' && location.port === '47811';
+  var suMac = onHelper && /^(127\.0\.0\.1|localhost|\[::1\])$/.test(location.hostname);
+  var CHIAVE = '';
+  try {
+    var qk = new URLSearchParams(location.search).get('k');
+    if (qk) localStorage.setItem('dg_k', qk); // la chiave resta nel link, così funziona anche dall'icona sulla schermata Home
+    CHIAVE = qk || localStorage.getItem('dg_k') || '';
+  } catch (e) {}
+  function hdr(h) { h = h || {}; if (onHelper && !suMac && CHIAVE) h['X-Chiave'] = CHIAVE; return h; }
   var API = onHelper ? '' : HELPER;
   var TESTS = ['Schermo e touch', 'Face ID o Touch ID', 'Fotocamera posteriore', 'Fotocamera anteriore', 'Flash', 'Altoparlante', 'Capsula auricolare', 'Microfoni',
     'Tasti volume', 'Tasto laterale', 'Vibrazione', 'Sensore di prossimità', 'Wi‑Fi', 'Bluetooth', 'Rete cellulare e SIM', 'Ricarica wireless',
@@ -295,7 +314,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.querySelectorAll('.art').forEach(function (a) { a.innerHTML = ART; });
 
   /* ---------- collegamento al programma ---------- */
-  function get(path) { return fetch(API + path, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function get(path) { return fetch(API + path, { cache: 'no-store', headers: hdr() }).then(function (r) { if (!r.ok) { var e = new Error(r.status); e.code = r.status; throw e; } return r.json(); }); }
   function setLive(on) {
     ui.live = on;
     var l = $('live');
@@ -313,10 +332,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       if (ui.sel && !ui.devs.some(function (d) { return d.udid === ui.sel; })) { ui.sel = null; }
       if (!ui.sel && ui.devs.length) ui.sel = (ui.devs.filter(function (d) { return d.stato === 'pronto'; })[0] || ui.devs[0]).udid;
       tabs(); render();
-    }).catch(function () {
+    }).catch(function (e) {
       ui.fails++;
       setLive(false);
-      if (ui.fails >= 1 && !ui.rep) { show(onHelper ? 'v-wait' : 'v-setup'); if (onHelper) waitMsg('Il programma non risponde: riaprilo dal Mac.', 'bad'); }
+      if (e && e.code === 403) { show('v-wait'); waitMsg('Questo iPad non ha la chiave giusta: sul Mac tocca “Usa dall’iPad” e inquadra di nuovo il QR.', 'bad'); return; }
+      if (ui.fails >= 1 && !ui.rep) { show(onHelper ? 'v-wait' : 'v-setup'); if (onHelper) waitMsg(suMac ? 'Il programma non risponde: riaprilo dal Mac.' : 'Il Mac non risponde: controlla che il programma sia aperto e che l’iPad sia sulla stessa rete Wi‑Fi del Mac.', 'bad'); }
     }).then(function () { setTimeout(poll, ui.live ? 1500 : 4000); });
   }
 
@@ -558,7 +578,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
   $('redo').addEventListener('click', function () {
     if (ui.demo) { report(); toast('Esempio riletto'); return; }
-    fetch(API + '/api/rifai?udid=' + encodeURIComponent(ui.sel || ''), { method: 'POST' }).then(function (r) {
+    fetch(API + '/api/rifai?udid=' + encodeURIComponent(ui.sel || ''), { method: 'POST', headers: hdr() }).then(function (r) {
       if (!r.ok) throw 0; ui.shownFor = null; toast('Rileggo il dispositivo…');
     }).catch(function () { toast('Il dispositivo non è collegato'); });
   });
@@ -573,7 +593,25 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var ULTIMA = /*VER*/null/*FINEVER*/;
 
   if (window.DG_STAFF) $('banner').hidden = false;
-  if (onHelper) { $('kick').textContent = 'IGroup Diagnosi · su questo Mac'; show('v-wait'); }
+  if (onHelper) { $('kick').textContent = suMac ? 'IGroup Diagnosi · su questo Mac' : 'IGroup Diagnosi · dal Mac del negozio'; show('v-wait'); }
+  if (suMac) {
+    $('ipadbtn').hidden = false;
+    $('ipadbtn').addEventListener('click', function () {
+      var box = $('ipadbox');
+      if (!box.hidden) { box.hidden = true; return; }
+      get('/api/rete').then(function (r) {
+        if (!r.attivo) { box.innerHTML = '<div></div><div><h3>Accesso dall’iPad spento</h3><p>Il programma è stato avviato con l’opzione “solo questo Mac”.</p></div>'; box.hidden = false; return; }
+        var url = r.url || r.bonjour;
+        if (!url) { box.innerHTML = '<div></div><div><h3>Il Mac non è in rete</h3><p>Collega il Mac al Wi‑Fi del negozio e riprova.</p></div>'; box.hidden = false; return; }
+        box.innerHTML = '<div class="qr">' + qrSvg(url) + '</div><div><h3>Usa la diagnosi dall’iPad</h3>'
+          + '<p>Inquadra il QR con la fotocamera dell’iPad (sulla stessa rete Wi‑Fi del Mac). Si apre questa stessa pagina: colleghi gli iPhone al Mac e la diagnosi compare sull’iPad, aggiornata da sola.</p>'
+          + '<p>Consiglio: sull’iPad tocca Condividi → <b>Aggiungi alla schermata Home</b>, così la ritrovi sempre.</p>'
+          + '<p>Indirizzo: <code>' + esc(url.replace(/\?k=.*/, '')) + '</code>' + (r.bonjour && r.url ? ' · oppure <code>' + esc(r.bonjour.replace(/\?k=.*/, '')) + '</code>' : '') + '</p>'
+          + '<p style="font-size:13px">Il QR contiene una chiave segreta: senza, la pagina non mostra nessun dato. Se il Mac chiede di accettare connessioni in entrata per Python, tocca “Consenti”.</p></div>';
+        box.hidden = false;
+      }).catch(function () { toast('Non riesco a leggere l’indirizzo del Mac'); });
+    });
+  }
   else show('v-setup');
   $('ver').textContent = ULTIMA ? 'Ultima versione: ' + ULTIMA : '';
   poll();
