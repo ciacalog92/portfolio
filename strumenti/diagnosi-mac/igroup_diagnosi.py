@@ -9,6 +9,7 @@ http://127.0.0.1:47811 e funziona solo su questo computer: nessun dato esce dal 
 Uso:  python3 igroup_diagnosi.py          (con un dispositivo vero)
       python3 igroup_diagnosi.py --demo   (dati di esempio, senza dispositivo)
 """
+import re
 import argparse
 import asyncio
 import json
@@ -22,7 +23,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.3'
+VERSIONE = '1.4'
 PORTA = 47811
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
 # pagine che possono leggere lo stato del programma (IGroup Staff online)
@@ -86,9 +87,37 @@ COMPONENTI = [
 ]
 
 
+def _major(pt):
+    m = re.match(r'[A-Za-z]+(\d+),(\d+)', pt or '')
+    return (int(m.group(1)), int(m.group(2))) if m else (0, 0)
+
+
+def ha_componente(chiave, disp):
+    """Esclude i componenti che quel modello non ha, per non segnalarli come guasti."""
+    pt, tipo, nome = disp.get('product_type') or '', disp.get('tipo') or '', (disp.get('modello') or '')
+    ma, mi = _major(pt)
+    if tipo == 'iPad' or pt.startswith('iPad'):
+        if chiave in ('taptic', 'nfc'):
+            return False
+        if chiave == 'modem':
+            return bool(disp.get('imei'))  # solo i modelli Wi-Fi + Cellular
+        if chiave == 'faceid':
+            return pt in IPAD_PRO_FACEID or ('iPad Pro' in nome and ma >= 8)
+        return True
+    if (tipo == 'iPhone' or pt.startswith('iPhone')) and chiave == 'faceid' and ma:
+        # iPhone 8/8 Plus, SE 2 e SE 3 hanno Touch ID
+        return ma >= 10 and pt not in ('iPhone10,1', 'iPhone10,2', 'iPhone10,4', 'iPhone10,5', 'iPhone12,8', 'iPhone14,6')
+    return True
+
+
+IPAD_PRO_FACEID = {'iPad8,%d' % i for i in range(1, 13)} | {'iPad13,%d' % i for i in range(4, 12)} | {'iPad14,%d' % i for i in range(3, 7)} | {'iPad16,%d' % i for i in range(3, 7)} | {'iPad17,%d' % i for i in range(1, 5)}
+
+
 async def componenti(d, disp):
     out = []
     for chiave, nome, classi in COMPONENTI:
+        if not ha_componente(chiave, disp):
+            continue
         trovato = None
         for c in classi:
             try:

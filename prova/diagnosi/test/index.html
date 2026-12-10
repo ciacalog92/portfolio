@@ -69,6 +69,7 @@
   .sent.off{background:var(--mat);color:var(--ink-2)}
   /* righe con più prove (tasti, ricarica) */
   .rows{display:grid;gap:10px;width:100%}
+  @media (min-width:700px){.wrap{max-width:680px}}
   .rw{background:var(--mat);border-radius:14px;padding:12px 12px 12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
   .rw b{display:block;font-size:16px;line-height:1.2}
   .rw small{display:block;font-size:13.5px;line-height:1.35;color:var(--ink-2);margin-top:3px}
@@ -108,20 +109,30 @@
   var SID = (Q.get('s') || '').toLowerCase();
   if (!/^[0-9a-f-]{36}$/.test(SID)) SID = '';
   var MODELLO = (Q.get('m') || '').slice(0, 60);
+  var PT = (Q.get('p') || '').slice(0, 20);
+  // iPadOS si presenta come un Mac: lo riconosco dal touch
+  var IPAD = /ipad/i.test(MODELLO + PT) || (!MODELLO && (/iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)));
+  var DISP = IPAD ? 'iPad' : 'telefono';
   var esiti = {}, cur = -1, cleanup = null;
   var card = document.getElementById('card');
   function $(s) { return card.querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   /* ---------- cosa ha questo modello (nome letto dal Mac) ---------- */
-  var CAP = (function (nome) {
+  var CAP = IPAD ? (function () {
+    var m = PT.match(/iPad(\d+),(\d+)/), ma = m ? +m[1] : 0, mi = m ? +m[2] : 0, pro = /pro/i.test(MODELLO);
+    if (!ma) return { ipad: true, noto: false, home: null, flash: pro ? true : null, wireless: false, magsafe: false, azione: false, silenzioso: false, ctrlcam: false, faceid: null };
+    var home = pro ? ma < 8 : ma < 13;
+    var mini6 = ma === 14 && mi <= 2;
+    return { ipad: true, noto: true, home: home, flash: pro || mini6 || ma >= 16 && /mini/i.test(MODELLO), wireless: false, magsafe: false, azione: false, silenzioso: false, ctrlcam: false, faceid: pro && ma >= 8 };
+  })() : (function (nome) {
     var n = nome.toLowerCase(), se = /iphone se/.test(n), air = /iphone air/.test(n), e16 = /16e/.test(n), pro = /pro/.test(n);
     var num = air ? 17 : /iphone x/.test(n) ? 10 : +((n.match(/iphone (\d+)/) || [])[1] || 0);
     var noto = se || air || num > 0;
-    if (!noto) return { noto: false, home: null, wireless: null, magsafe: null, azione: null, ctrlcam: null };
+    if (!noto) return { noto: false, home: null, flash: true, wireless: null, magsafe: null, azione: null, silenzioso: null, ctrlcam: null, faceid: null };
     var home = se || num <= 8;
     return {
-      noto: true, home: home,
+      noto: true, home: home, flash: true, faceid: !home, silenzioso: !(!se && ((num === 15 && pro) || num >= 16)),
       wireless: se ? /2nd|3rd|2a|3a|\(2|\(3|2020|2022/.test(n) : num >= 8,
       magsafe: !se && !e16 && num >= 12,
       azione: !se && ((num === 15 && pro) || num >= 16),
@@ -228,7 +239,7 @@
       card.innerHTML = '<p class="lbl">Schermo</p><h2>Touch</h2><p>Passa il dito su tutti i riquadri finché diventano verdi. Un riquadro che non si colora indica una zona del touch che non funziona.</p><div class="grow">' + icon('touch') + '</div><div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="na">Salta questo test</button>';
       $('#go').onclick = function () {
         // riquadri di circa 60 punti: stesso dito su iPhone SE e su Pro Max
-        var cols = Math.max(5, Math.round(innerWidth / 62)), rows = Math.max(9, Math.round(innerHeight / 62)), n = cols * rows, fatti = 0;
+        var lato = Math.max(62, Math.min(innerWidth, innerHeight) / 8), cols = Math.max(5, Math.round(innerWidth / lato)), rows = Math.max(8, Math.round(innerHeight / lato)), n = cols * rows, fatti = 0;
         var full = document.createElement('div'); full.className = 'full';
         full.innerHTML = '<div class="grid" style="grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr)">' + new Array(n + 1).join('<span></span>') + '</div><div class="hint" id="th">0 di ' + n + '</div><button class="giveup" id="tg">Una zona non risponde</button>';
         document.body.appendChild(full); pieno('#ffffff');
@@ -274,14 +285,53 @@
         cleanup = function () { clearTimeout(ht); full.remove(); pieno(null); };
       };
     } },
-    { id: 'altoparlante', nome: 'Altoparlante', run: function () {
-      card.innerHTML = '<p class="lbl">Audio</p><h2>Altoparlante</h2><p>Togli il silenzioso, alza il volume e premi “Riproduci”: senti tre note dall’altoparlante in basso.</p><div class="grow">' + icon('sound') + '<button class="btn dark" id="play" style="width:100%">Riproduci</button></div>'
-        + '<p style="text-align:center;margin:0">Hai sentito le tre note forti e pulite, senza gracchiare?</p>' + domanda();
-      var audio = null;
-      $('#play').onclick = function () {
-        if (!audio) audio = new Audio(wav());
-        audio.currentTime = 0; audio.play().catch(function () {});
-      };
+    IPAD && { id: 'pencil', nome: 'Apple Pencil', run: function () {
+      card.innerHTML = '<p class="lbl">Schermo</p><h2>Apple Pencil</h2><p>Abbina la Pencil (agganciala al lato o collegala) e disegna nel riquadro. Il test passa da solo quando l’iPad riconosce la Pencil e la pressione.</p>'
+        + '<div class="grow" style="width:100%"><canvas id="pc" style="width:100%;height:42vh;background:var(--mat);border-radius:14px;touch-action:none"></canvas>'
+        + '<div class="vals"><div><b id="pp">–</b><span>Pressione</span></div><div><b id="pt">–</b><span>Inclinazione</span></div><div><b id="pn">0</b><span>Tratti</span></div></div>'
+        + '<p class="mstat" id="pm">Disegna con la Pencil…</p></div>'
+        + '<div class="btns two"><button class="btn ko" data-r="ko">Non scrive</button><button class="btn" data-r="na">Non ho la Pencil</button></div>';
+      var cv = $('#pc'), cx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1, ult = null, tratti = 0, pmin = 1, pmax = 0, dita = 0, fatto = false;
+      var r0 = cv.getBoundingClientRect(); cv.width = r0.width * dpr; cv.height = r0.height * dpr; cx.scale(dpr, dpr); cx.lineCap = 'round'; cx.strokeStyle = '#1B2A36';
+      function pt(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+      cv.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); ult = pt(e);
+        if (e.pointerType !== 'pen') { dita++; if (dita > 2) $('#pm').textContent = 'Questo è il dito: usa la punta della Pencil.'; }
+      });
+      cv.addEventListener('pointermove', function (e) {
+        if (!ult || !e.buttons) return; e.preventDefault();
+        var p = pt(e), pen = e.pointerType === 'pen', pr = pen ? e.pressure : 0.3;
+        cx.lineWidth = pen ? 1 + pr * 7 : 3; cx.strokeStyle = pen ? '#1B2A36' : '#9AA7B1';
+        cx.beginPath(); cx.moveTo(ult[0], ult[1]); cx.lineTo(p[0], p[1]); cx.stroke(); ult = p;
+        if (pen) {
+          pmin = Math.min(pmin, pr); pmax = Math.max(pmax, pr);
+          $('#pp').textContent = Math.round(pr * 100) + '%'; $('#pt').textContent = (e.altitudeAngle != null ? Math.round(90 - e.altitudeAngle * 180 / Math.PI) : (Math.abs(e.tiltX) + Math.abs(e.tiltY))) + '°';
+        }
+      });
+      cv.addEventListener('pointerup', function (e) {
+        ult = null; if (e.pointerType !== 'pen') return;
+        tratti++; $('#pn').textContent = tratti;
+        var ok = tratti >= 3 && pmax - pmin > 0.15;
+        $('#pm').textContent = ok ? 'Pencil e pressione riconosciute.' : 'Ancora qualche tratto, premendo più o meno forte.';
+        if (ok && !fatto) { fatto = true; setTimeout(function () { fine('pencil', 'ok'); }, 700); }
+      });
+    } },
+    { id: 'altoparlante', nome: IPAD ? 'Altoparlanti' : 'Altoparlante', run: function () {
+      card.innerHTML = IPAD
+        ? '<p class="lbl">Audio</p><h2>Altoparlanti</h2><p>Gira l’iPad in orizzontale, alza il volume e prova i due lati: le note devono uscire solo dal lato scelto.</p><div class="grow">' + icon('sound')
+          + '<div class="btns" style="grid-template-columns:1fr 1fr 1fr;width:100%;padding:0"><button class="btn" data-ch="l">Sinistra</button><button class="btn dark" data-ch="b">Tutti</button><button class="btn" data-ch="r">Destra</button></div></div>'
+          + '<p style="text-align:center;margin:0">Entrambi i lati suonano forte e pulito, senza gracchiare?</p>' + domanda()
+        : '<p class="lbl">Audio</p><h2>Altoparlante</h2><p>Togli il silenzioso, alza il volume e premi “Riproduci”: senti tre note dall’altoparlante in basso.</p><div class="grow">' + icon('sound') + '<button class="btn dark" data-ch="b" style="width:100%">Riproduci</button></div>'
+          + '<p style="text-align:center;margin:0">Hai sentito le tre note forti e pulite, senza gracchiare?</p>' + domanda();
+      var audio = null, urls = {};
+      card.querySelectorAll('[data-ch]').forEach(function (b) {
+        b.onclick = function () {
+          var ch = b.getAttribute('data-ch');
+          if (audio) audio.pause();
+          audio = new Audio(urls[ch] || (urls[ch] = wav(ch)));
+          audio.play().catch(function () {});
+        };
+      });
       cleanup = function () { if (audio) audio.pause(); };
     } },
     { id: 'microfono', nome: 'Microfono', run: function () {
@@ -323,7 +373,7 @@
     } },
     camTest('cam_post', 'Fotocamera posteriore', 'environment'),
     camTest('cam_ant', 'Fotocamera anteriore', 'user'),
-    { id: 'flash', nome: 'Flash', run: function () {
+    CAP.flash !== false && { id: 'flash', nome: 'Flash', run: function () {
       card.innerHTML = '<p class="lbl">Fotocamere</p><h2>Flash</h2><p id="fp">Premi “Accendi il flash” e guarda il retro del telefono.</p><div class="grow">' + icon('flash') + '<button class="btn dark" id="go" style="width:100%">Accendi il flash</button><div id="fe" hidden class="err"></div></div>'
         + '<p style="text-align:center;margin:0">Il flash si è acceso?</p>' + domanda();
       var stream = null, track = null, acceso = false;
@@ -349,15 +399,18 @@
       var v = [
         { k: 'vol_su', nome: 'Volume +', aiuto: 'Premi il tasto volume su: compare la barra del volume?' },
         { k: 'vol_giu', nome: 'Volume −', aiuto: 'Premi il tasto volume giù: la barra scende?' },
-        { k: 'laterale', nome: 'Tasto laterale', aiuto: 'Tocca “Prova”, premi una volta il tasto laterale (lo schermo si spegne), poi sblocca e torna qui.', auto: 'Prova il tasto laterale' }
+        IPAD ? { k: 'laterale', nome: 'Tasto superiore', aiuto: 'Tocca “Prova”, premi una volta il tasto in alto (lo schermo si spegne), poi sblocca e torna qui.', auto: 'Prova il tasto superiore' }
+             : { k: 'laterale', nome: 'Tasto laterale', aiuto: 'Tocca “Prova”, premi una volta il tasto laterale (lo schermo si spegne), poi sblocca e torna qui.', auto: 'Prova il tasto laterale' }
       ];
       if (serve(CAP.home)) v.push({ k: 'home', nome: 'Tasto Home', aiuto: 'Tocca “Prova”, premi il tasto Home (torni alla schermata Home), poi riapri Safari.', auto: 'Prova il tasto Home' });
       if (CAP.azione) v.push({ k: 'azione', nome: 'Tasto Azione', aiuto: 'Premi e tieni premuto il tasto Azione: esegue la sua funzione (di solito Silenzioso)?' });
-      if (CAP.azione !== true) v.push({ k: 'silenzioso', nome: 'Interruttore silenzioso', aiuto: 'Sposta l’interruttore sul lato: in alto compare “Silenzioso” e poi “Suoneria”?' });
+      if (serve(CAP.silenzioso)) v.push({ k: 'silenzioso', nome: 'Interruttore silenzioso', aiuto: 'Sposta l’interruttore sul lato: in alto compare “Silenzioso” e poi “Suoneria”?' });
       if (serve(CAP.ctrlcam)) v.push({ k: 'ctrlcam', nome: 'Controllo fotocamera', aiuto: 'Tocca “Prova”, premi il tasto in basso sul lato destro: si apre la Fotocamera. Poi torna qui.', auto: 'Prova Controllo fotocamera' });
-      v.push(CAP.home === true
-        ? { k: 'bio', nome: 'Touch ID', aiuto: 'Blocca il telefono e sbloccalo con l’impronta: funziona al primo colpo?' }
-        : { k: 'bio', nome: CAP.noto ? 'Face ID' : 'Face ID o Touch ID', aiuto: 'Blocca il telefono e sbloccalo con il viso (o l’impronta): funziona al primo colpo?' });
+      v.push(CAP.faceid === true
+        ? { k: 'bio', nome: 'Face ID', aiuto: 'Blocca ' + (IPAD ? 'l’iPad' : 'il telefono') + ' e sbloccalo con il viso: funziona al primo colpo?' + (IPAD ? ' Va bene sia in verticale sia in orizzontale.' : '') }
+        : CAP.faceid === false
+          ? { k: 'bio', nome: 'Touch ID', aiuto: 'Blocca ' + (IPAD ? 'l’iPad' : 'il telefono') + ' e sbloccalo con l’impronta' + (IPAD && !CAP.home ? ' sul tasto in alto' : '') + ': funziona al primo colpo?' }
+          : { k: 'bio', nome: 'Face ID o Touch ID', aiuto: 'Blocca il dispositivo e sbloccalo con il viso o l’impronta: funziona al primo colpo?' });
       righe('tasti', 'Tasti e sblocco', 'Tasti', 'Prova ogni tasto e segna Sì o No. Dove c’è “Prova”, il test si accorge da solo che il tasto ha funzionato.', v, function (val) {
         return { tasti_volume: unisci([val.vol_su, val.vol_giu]), tasto_laterale: val.laterale || '', altri_tasti: unisci([val.home, val.azione, val.silenzioso, val.ctrlcam]), biometria: val.bio || '' };
       });
@@ -389,8 +442,8 @@
         } else start();
       };
     } },
-    { id: 'gps', nome: 'GPS e bussola', run: function () {
-      card.innerHTML = '<p class="lbl">Sensori</p><h2>GPS e bussola</h2><p>Premi “Inizia” e consenti la posizione. Serve solo per il test: la posizione non viene salvata.</p><div class="grow">' + icon('gps')
+    { id: 'gps', nome: IPAD ? 'Posizione e bussola' : 'GPS e bussola', run: function () {
+      card.innerHTML = '<p class="lbl">Sensori</p><h2>' + (IPAD ? 'Posizione e bussola' : 'GPS e bussola') + '</h2><p>Premi “Inizia” e consenti la posizione. Serve solo per il test: la posizione non viene salvata.' + (IPAD ? ' Sugli iPad solo Wi‑Fi la posizione arriva dalla rete Wi‑Fi, non dal GPS.' : '') + '</p><div class="grow">' + icon('gps')
         + '<div class="chk" id="g1"><i>✓</i><span id="g1t">Posizione GPS</span></div><div class="chk" id="g2"><i>✓</i><span id="g2t">Bussola</span></div><div id="ge" hidden class="err"></div></div>'
         + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">Non trova la posizione</button><button class="btn ghost" data-r="na">Salta questo test</button>';
       var gps = false, bus = false, on = function () {}, wid = null, fatto = false;
@@ -407,14 +460,14 @@
       };
     } },
     { id: 'carica', nome: 'Ricarica', run: function () {
-      var v = [{ k: 'cavo', nome: 'Ricarica via cavo', aiuto: 'Scollega e ricollega il cavo (anche quello del Mac): senti il suono e compare il fulmine sulla batteria?' }];
+      var v = [{ k: 'cavo', nome: 'Ricarica via cavo', aiuto: 'Scollega e ricollega il cavo (anche quello del Mac): ' + (IPAD ? 'compare il fulmine sulla batteria in alto a destra?' : 'senti il suono e compare il fulmine sulla batteria?') }];
       if (serve(CAP.wireless)) v.push({ k: 'wireless', nome: 'Ricarica wireless', aiuto: 'Scollega il cavo e appoggia il telefono su un caricatore wireless Qi: parte la ricarica entro qualche secondo?' });
       if (serve(CAP.magsafe)) v.push({ k: 'magsafe', nome: 'MagSafe', aiuto: 'Avvicina un caricatore MagSafe: si aggancia con i magneti e compare il cerchio animato?' });
-      righe('carica', 'Ricarica', 'Alimentazione', 'Segna Sì o No per ogni tipo di ricarica. Se non hai il caricatore a portata di mano, tocca “—”.', v, function (val) {
-        return { ricarica: val.cavo || '', wireless: unisci([val.wireless, val.magsafe]) };
+      righe('carica', 'Ricarica', 'Alimentazione', (v.length > 1 ? 'Segna Sì o No per ogni tipo di ricarica. Se non hai il caricatore a portata di mano, tocca “—”.' : 'Prova la porta di ricarica con un cavo che sai funzionante.'), v, function (val) {
+        return IPAD ? { ricarica: val.cavo || '' } : { ricarica: val.cavo || '', wireless: unisci([val.wireless, val.magsafe]) };
       });
     } }
-  ];
+  ].filter(Boolean);
 
   function camTest(id, nome, facing) {
     return { id: id, nome: nome, run: function () {
@@ -454,15 +507,17 @@
   }
 
   /* tre note in un file audio */
-  function wav() {
+  function wav(ch) {
     var sr = 22050, note = [523.25, 659.25, 783.99], dur = 0.42, n = Math.floor(sr * dur * note.length);
-    var b = new DataView(new ArrayBuffer(44 + n * 2));
+    var b = new DataView(new ArrayBuffer(44 + n * 4));
     function s(o, t) { for (var i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); }
-    s(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
-    b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 2, true);
+    s(0, 'RIFF'); b.setUint32(4, 36 + n * 4, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 2, true);
+    b.setUint32(24, sr, true); b.setUint32(28, sr * 4, true); b.setUint16(32, 4, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 4, true);
+    var gl = ch === 'r' ? 0 : 1, gr = ch === 'l' ? 0 : 1;
     for (var i = 0; i < n; i++) {
       var k = Math.floor(i / (sr * dur)), t = (i % (sr * dur)) / sr, env = Math.min(1, t * 40) * Math.min(1, (dur - t) * 12);
-      b.setInt16(44 + i * 2, Math.sin(2 * Math.PI * note[k] * i / sr) * 0.85 * env * 32767, true);
+      var x = Math.sin(2 * Math.PI * note[k] * i / sr) * 0.85 * env * 32767;
+      b.setInt16(44 + i * 4, x * gl, true); b.setInt16(46 + i * 4, x * gr, true);
     }
     return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   }
@@ -470,9 +525,9 @@
   /* ---------- schermate ---------- */
   function inizio() {
     cur = -1; prog();
-    card.innerHTML = '<p class="lbl">IGroup · Diagnosi</p><h1>Test del telefono</h1>'
+    card.innerHTML = '<p class="lbl">IGroup · Diagnosi</p><h1>' + (IPAD ? 'Test dell’iPad' : 'Test del telefono') + '</h1>'
       + (MODELLO ? '<span class="mod">' + esc(MODELLO) + '</span>' : '')
-      + '<p>' + TESTS.length + ' prove guidate: schermo, audio, fotocamere e flash, tasti e sblocco, sensori, GPS e ricarica. Servono circa 5 minuti.</p>'
+      + '<p>' + TESTS.length + ' prove guidate: schermo' + (IPAD ? ', Apple Pencil' : '') + ', audio, fotocamere' + (CAP.flash !== false ? ' e flash' : '') + ', tasti e sblocco, sensori, posizione e ricarica. Servono circa 5 minuti.</p>'
       + '<p>Safari chiederà il permesso per microfono, fotocamera, movimento e posizione: tocca sempre <b>Consenti</b>. Nulla viene registrato o salvato, solo l’esito OK o KO.</p>'
       + (SID ? '<div class="sent">I risultati arrivano da soli nella diagnosi sul Mac.</div>' : '<div class="sent off">Apri questa pagina dal QR code della diagnosi sul Mac per inviare i risultati.</div>')
       + '<div class="btns"><button class="btn dark" id="go">Inizia i test</button></div>';

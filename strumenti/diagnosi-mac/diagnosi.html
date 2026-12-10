@@ -270,12 +270,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var API = onHelper ? '' : HELPER;
   var TESTS = ['Schermo e touch', 'Face ID o Touch ID', 'Fotocamera posteriore', 'Fotocamera anteriore', 'Flash', 'Altoparlante', 'Capsula auricolare', 'Microfoni',
     'Tasti volume', 'Tasto laterale', 'Vibrazione', 'Sensore di prossimità', 'Wi‑Fi', 'Bluetooth', 'Rete cellulare e SIM', 'Ricarica wireless',
-    'Sensori di movimento', 'GPS e bussola', 'Altri tasti (Azione, silenzioso, Home)', 'Ricarica via cavo'];
+    'Sensori di movimento', 'GPS e bussola', 'Altri tasti (Azione, silenzioso, Home)', 'Ricarica via cavo', 'Apple Pencil'];
   /* test fatti sul telefono (pagina aperta dal QR) → riga dei test manuali */
   var TEL_URL = 'https://ciacalog92.github.io/portfolio/prova/diagnosi/test/?s=';
   var SB_TEST = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/diagnosi_test';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZlaXJrZGNpZGljbmduYm9tZ2VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwODU0OTAsImV4cCI6MjA5ODY2MTQ5MH0.6Hj7NnOL3wFXTR5IOoArIGcTYC8m1kZHO1EmJSlIF-4';
-  var TEL_MAP = { biometria: 1, cam_post: 2, cam_ant: 3, flash: 4, altoparlante: 5, microfono: 7, tasti_volume: 8, tasto_laterale: 9, wireless: 15, movimento: 16, gps: 17, altri_tasti: 18, ricarica: 19 };
+  var TEL_MAP = { biometria: 1, cam_post: 2, cam_ant: 3, flash: 4, altoparlante: 5, microfono: 7, tasti_volume: 8, tasto_laterale: 9, wireless: 15, movimento: 16, gps: 17, altri_tasti: 18, ricarica: 19, pencil: 20 };
   var ui = { devs: [], sel: null, rep: null, demo: false, live: false, fails: 0, shownFor: null };
 
   function $(id) { return document.getElementById(id); }
@@ -404,14 +404,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       + telHtml()
       + '<div class="tests">' + TESTS.map(function (n, i) {
           var val = (t.esiti || {})[i] || '';
-          return '<div class="test"><span>' + esc(n) + ((t.tel || {})[i] ? '<i class="ftel">dal telefono</i>' : '') + '</span><div class="tb" role="group" aria-label="' + esc(n) + '">'
+          return '<div class="test"><span>' + esc(n) + ((t.tel || {})[i] ? '<i class="ftel">dall’' + (isIpad() ? 'iPad' : 'iPhone') + '</i>' : '') + '</span><div class="tb" role="group" aria-label="' + esc(n) + '">'
             + [['ok', 'OK'], ['ko', 'KO'], ['na', '—']].map(function (o) { return '<button type="button" class="t-b" data-t="' + i + '" data-v="' + o[0] + '" aria-pressed="' + (val === o[0]) + '">' + o[1] + '</button>'; }).join('')
             + '</div></div>';
         }).join('') + '</div>'
       + '<p class="tsum" id="tsum"></p>'
       + '<div class="row2"><div><label class="l" for="tec">Tecnico</label><input class="inp" id="tec" value="' + esc(t.tecnico || '') + '" autocomplete="off"></div>'
       + '<div><label class="l" for="tnote">Note</label><textarea class="inp" id="tnote" rows="1">' + esc(t.note || '') + '</textarea></div></div>'
-      + '<p class="note">I controlli automatici leggono i dati del dispositivo (batteria, memoria, modem, attivazione). Quasi tutto si prova dal telefono con il QR qui sopra; capsula auricolare, vibrazione, sensore di prossimità, rete e Bluetooth si provano a mano: segna OK o KO e la scheda li riporta nel PDF.</p>'
+      + '<p class="note">I controlli automatici leggono i dati del dispositivo (batteria, memoria, modem, attivazione). Quasi tutto si prova sul dispositivo con il QR qui sopra; capsula auricolare, vibrazione, sensore di prossimità, rete e Bluetooth si provano a mano: segna OK o KO e la scheda li riporta nel PDF.</p>'
       + '</div>'
       + '</div>';
     show('v-rep');
@@ -420,6 +420,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   /* ---------- test dal telefono ---------- */
+  function isIpad() { var d = (ui.rep || {}).dispositivo || {}; return d.tipo === 'iPad' || /^iPad/.test(d.product_type || ''); }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
@@ -440,11 +441,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
   function telHtml() {
     var d = (ui.rep || {}).dispositivo || {};
-    var url = TEL_URL + telSid() + (d.modello ? '&m=' + encodeURIComponent(d.modello) : '');
+    var url = TEL_URL + telSid() + (d.modello ? '&m=' + encodeURIComponent(d.modello) : '') + (d.product_type ? '&p=' + encodeURIComponent(d.product_type) : '');
     return '<div class="tel"><div class="qr">' + qrSvg(url) + '</div><div>'
-      + '<h4>Prova i componenti dal telefono</h4>'
-      + '<p>Inquadra il QR con la fotocamera del telefono da riparare: in Safari parte una serie di prove guidate adatte a questo modello (schermo, audio, fotocamere e flash, tasti, Face ID o Touch ID, sensori, GPS, ricarica via cavo e wireless). Gli esiti compaiono qui da soli.</p>'
-      + '<span class="tst" id="tst">In attesa del telefono…</span><a class="lnk" href="' + esc(url) + '" target="_blank" rel="noopener">Apri il link</a>'
+      + '<h4>Prova i componenti dal dispositivo</h4>'
+      + '<p>Inquadra il QR con la fotocamera dell’iPhone o dell’iPad da riparare: in Safari parte una serie di prove guidate adatte a questo modello (schermo, audio, fotocamere e flash, tasti, Face ID o Touch ID, Apple Pencil su iPad, sensori, posizione, ricarica). Gli esiti compaiono qui da soli.</p>'
+      + '<span class="tst" id="tst">In attesa dell’' + (isIpad() ? 'iPad' : 'iPhone') + '…</span><a class="lnk" href="' + esc(url) + '" target="_blank" rel="noopener">Apri il link</a>'
       + '</div></div>';
   }
   var telTimer = null;
@@ -458,7 +459,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         var row = rows && rows[0]; if (!row) return;
         var e = row.esiti || {}, info = row.info || {}, fatti = info.fatti != null ? info.fatti : Object.keys(e).length;
         st.classList.add('on');
-        st.textContent = fatti ? 'Telefono collegato · ' + fatti + (info.totale ? ' di ' + info.totale : '') + ' prove fatte' : 'Telefono collegato · test in corso';
+        st.textContent = fatti ? (isIpad() ? 'iPad' : 'iPhone') + ' collegato · ' + fatti + (info.totale ? ' di ' + info.totale : '') + ' prove fatte' : (isIpad() ? 'iPad' : 'iPhone') + ' collegato · test in corso';
         var t = loadTests(); if (t.telVisto === row.updated_at) return;
         t.telVisto = row.updated_at; t.esiti = t.esiti || {}; t.tel = {};
         // touch + colori dello schermo → "Schermo e touch"
@@ -474,10 +475,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         document.querySelectorAll('.t-b').forEach(function (b) {
           var i = b.getAttribute('data-t'); b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === t.esiti[i]));
           var sp = b.closest('.test').querySelector('span'), f = sp.querySelector('.ftel');
-          if (t.tel[i] && !f) sp.insertAdjacentHTML('beforeend', '<i class="ftel">dal telefono</i>');
+          if (t.tel[i] && !f) sp.insertAdjacentHTML('beforeend', '<i class="ftel">dall’' + (isIpad() ? 'iPad' : 'iPhone') + '</i>');
         });
         tsum();
-        if (cambiati) toast('Arrivati i risultati dal telefono');
+        if (cambiati) toast('Arrivati i risultati dall’' + (isIpad() ? 'iPad' : 'iPhone'));
       }).catch(function () {});
   }
 
