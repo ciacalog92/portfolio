@@ -1,5 +1,6 @@
 """Crea prova/diagnosi/igroup-diagnosi-mac.zip e copia la pagina in prova/diagnosi/index.html."""
-import os, shutil, zipfile
+import os, shutil, sys, zipfile
+sys.dont_write_bytecode = True
 QUI = os.path.dirname(os.path.abspath(__file__))
 DEST = os.path.join(QUI, '..', '..', 'prova', 'diagnosi')
 FILES = ['Avvia IGroup Diagnosi.command', 'igroup_diagnosi.py', 'diagnosi.html', 'requirements.txt', 'LEGGIMI.txt']
@@ -11,5 +12,13 @@ with zipfile.ZipFile(os.path.join(DEST, 'igroup-diagnosi-mac.zip'), 'w', zipfile
         info.external_attr = (0o100000 | mode) << 16
         info.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(info, open(os.path.join(QUI, f), 'rb').read())
-shutil.copyfile(os.path.join(QUI, 'diagnosi.html'), os.path.join(DEST, 'index.html'))
+# pagina dentro IGroup Staff: con i dati di esempio del programma (--demo)
+import json, re, sys
+sys.path.insert(0, QUI)
+import igroup_diagnosi as g
+g.demo()
+html = open(os.path.join(QUI, 'diagnosi.html'), encoding='utf-8').read()
+demo_js = json.dumps(g.stato['demo']['report'], ensure_ascii=False, default=str).replace('</', '<\\/')
+html = html.replace('/*DEMO*/null/*FINE*/', '/*DEMO*/' + demo_js + '/*FINE*/')
+open(os.path.join(DEST, 'index.html'), 'w', encoding='utf-8').write(html)
 print('ok')

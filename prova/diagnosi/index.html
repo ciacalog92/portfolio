@@ -116,6 +116,21 @@
   .ids dd{margin:0;font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px}
   .copy{border:0;background:var(--mat);border-radius:6px;padding:3px 7px;font:600 11px var(--f);cursor:pointer;color:var(--ink-2)}
   .copy:hover{background:var(--ink);color:#fff}
+  .comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+  .comp{display:flex;align-items:center;gap:12px;background:var(--mat);border-radius:12px;padding:12px 14px}
+  .comp .ci{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:#fff;background:var(--done)}
+  .comp.no .ci{background:var(--tape);color:var(--ink)}
+  .comp .ci svg{width:16px;height:16px}
+  .comp b{display:block;font-size:15px;line-height:1.2}
+  .comp small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+  .comp.no{background:#FFF6D6}
+  .panics{list-style:none;margin:16px 0 0;padding:0}
+  .panics li{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 16px;align-items:start;padding:14px 0;border-top:1.5px dashed var(--mat-line)}
+  .panics .pd{font-size:14px;font-weight:600;font-stretch:85%;color:var(--ink-2);font-variant-numeric:tabular-nums;padding-top:2px}
+  .panics b{display:block;font-size:15.5px;line-height:1.35}
+  .panics code{display:block;margin-top:6px;font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink-2);background:var(--mat);border-radius:6px;padding:6px 8px;overflow-wrap:anywhere}
+  .panics .stamp{grid-row:auto;grid-column:auto}
+  @media (max-width:640px){.panics li{grid-template-columns:minmax(0,1fr) auto}.panics .pd{grid-column:1 / -1}}
   .tests{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
   .test{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--mat);border-radius:12px;padding:8px 8px 8px 14px;min-height:52px}
   .test span{font-size:15px;font-weight:600;line-height:1.2}
@@ -174,6 +189,7 @@
       </div>
       <div class="actions" id="topActions" hidden>
         <button type="button" class="btn" id="redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Rileggi</button>
+        <button type="button" class="btn" id="raw" title="File con tutti i dati letti, utile per l'assistenza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Dati tecnici</button>
         <button type="button" class="btn dark" id="print"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg>Stampa o PDF</button>
       </div>
     </div>
@@ -352,6 +368,9 @@
       + idr('Versione', d.ios ? d.ios + (d.build ? ' (' + d.build + ')' : '') : '') + idr('Modem', d.baseband) + idr('Wi‑Fi', d.wifi) + idr('Bluetooth', d.bluetooth) + idr('UDID', d.udid, 1)
       + '</dl></div>'
 
+      + componentiHtml(r.componenti)
+      + panicHtml(r.panic)
+
       + '<div class="paper c12"><p class="lbl">Test manuali</p><h3>Prova le funzioni sul dispositivo</h3>'
       + '<div class="tests">' + TESTS.map(function (n, i) {
           var val = (t.esiti || {})[i] || '';
@@ -367,6 +386,40 @@
       + '</div>';
     show('v-rep');
     tsum();
+  }
+
+  var IC_OK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>';
+  var IC_NO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M8 4v5M8 12h.01"/></svg>';
+  function componentiHtml(c) {
+    if (c == null) return '<div class="paper c12"><p class="lbl">Componenti interni</p><p class="sub">Questo dispositivo non ha permesso di leggere il registro hardware.</p></div>';
+    var ok = c.filter(function (x) { return x.risponde; }).length;
+    return '<div class="paper c12"><p class="lbl">Componenti interni</p>'
+      + '<h3>' + ok + ' di ' + c.length + ' rispondono</h3>'
+      + '<div class="comps">' + c.map(function (x) {
+          return '<div class="comp ' + (x.risponde ? 'yes' : 'no') + '" title="' + esc(x.driver || 'non rilevato') + '"><span class="ci">' + (x.risponde ? IC_OK : IC_NO) + '</span><span><b>' + esc(x.nome) + '</b><small>' + (x.risponde ? 'Risponde' : 'Non rilevato') + '</small></span></div>';
+        }).join('') + '</div>'
+      + '<p class="note">Un componente “risponde” quando iOS lo trova e ci comunica: se un flex è staccato o il pezzo è guasto, di solito sparisce da qui. “Non rilevato” va confermato con il test manuale: su alcuni modelli il componente ha un nome diverso.</p>'
+      + '</div>';
+  }
+  function dataPanic(d) {
+    if (!d) return '';
+    var t = new Date(String(d).slice(0, 19).replace(' ', 'T'));
+    return isNaN(t) ? String(d).slice(0, 16) : t.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + t.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  }
+  function panicHtml(p) {
+    if (p == null) return '<div class="paper c12"><p class="lbl">Riavvii anomali</p><p class="sub">Non sono riuscito a leggere i log dei riavvii da questo dispositivo.</p></div>';
+    if (!p.length) return '<div class="paper c12"><p class="lbl">Riavvii anomali</p><h3>Nessun riavvio anomalo</h3><p class="sub">Il dispositivo non ha registrato blocchi o riavvii improvvisi (panic).</p></div>';
+    // conteggio per area
+    var aree = {}; p.forEach(function (x) { aree[x.area] = (aree[x.area] || 0) + 1; });
+    var top = Object.keys(aree).sort(function (a, b) { return aree[b] - aree[a]; });
+    return '<div class="paper c12"><p class="lbl">Riavvii anomali (panic)</p>'
+      + '<h3>' + p.length + (p.length === 1 ? ' riavvio improvviso registrato' : ' riavvii improvvisi registrati') + '</h3>'
+      + '<p class="sub">Area più probabile: <b>' + esc(top[0]) + '</b>' + (top.length > 1 ? ' · poi ' + top.slice(1).map(esc).join(', ') : '') + '</p>'
+      + '<ul class="panics">' + p.map(function (x) {
+          return '<li><div class="pd">' + esc(dataPanic(x.data)) + '</div><div><b>' + esc(x.causa) + '</b><code>' + esc(x.testo) + '</code></div><span class="stamp s-' + (x.area === 'Sistema' ? 'info' : 'attenzione') + '">' + esc(x.area) + '</span></li>';
+        }).join('') + '</ul>'
+      + '<p class="note">Quando un componente smette di rispondere, iOS si riavvia da solo e salva il motivo. Lo stesso sensore che ritorna più volte (es. “Microfono 2”) indica quasi sempre il flex o il connettore da controllare.</p>'
+      + '</div>';
   }
 
   function tsum() {
@@ -401,6 +454,13 @@
     window.print();
     setTimeout(function () { document.title = old; }, 1500);
   });
+  $('raw').addEventListener('click', function () {
+    var r = ui.rep || {}, d = r.dispositivo || {};
+    var blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'diagnosi-' + (d.seriale || 'dispositivo') + '.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
   $('redo').addEventListener('click', function () {
     if (ui.demo) { report(); toast('Esempio riletto'); return; }
     fetch(API + '/api/rifai?udid=' + encodeURIComponent(ui.sel || ''), { method: 'POST' }).then(function (r) {
@@ -414,13 +474,7 @@
   });
 
   /* esempio usato da "Vedi un esempio" (gli stessi dati del programma avviato con --demo) */
-  var DEMO = { letto: new Date().toISOString(),
-    dispositivo: { nome: 'iPhone di Giulia', modello: 'iPhone 13 Pro', tipo: 'iPhone', product_type: 'iPhone14,2', model_number: 'MLVF3QL/A', ios: '18.6.2', build: '22G100', seriale: 'F2LXK0QJ0D', imei: '356789104523871', imei2: '356789104598264', udid: '00008110-001A2B3C4D5E801E', wifi: 'a4:c3:f0:12:9e:3b', bluetooth: 'a4:c3:f0:12:9e:3c', baseband: '6.00.00', attivazione: 'Activated' },
-    memoria: { totale: 256000000000, dati: 243000000000, libera: 9800000000 }, trova_il_mio: true,
-    batteria: { livello: 64, salute: 79, fonte_salute: 'NominalChargeCapacity', cicli: 912, temperatura: 31.4, in_carica: true, alimentato: true, carica_completa: false, capacita_progetto: 3095, capacita_attuale: 2445 },
-    controlli: [['Salute batteria', 'ko', "79%: sotto l'80%, sostituzione consigliata."], ['Cicli di ricarica', 'attenzione', '912 cicli: batteria molto usata.'], ['Temperatura batteria', 'ok', '31,4 °C.'],
-      ['Ricarica dal cavo', 'ok', "Riconosce l'alimentazione dal cavo e si sta caricando."], ['Spazio libero', 'attenzione', '9,8 GB liberi (4%): memoria quasi piena, può rallentare il telefono.'],
-      ['Attivazione', 'ok', 'Attivato.'], ['Trova il mio', 'attenzione', 'Attivo: per la riparazione chiedi al cliente di disattivarlo.'], ['Modem e rete', 'ok', 'IMEI letto: 356789104523871.']] };
+  var DEMO = /*DEMO*/{"letto": "2026-12-09T23:58:56", "dispositivo": {"nome": "iPhone di Giulia", "modello": "iPhone 13 Pro", "tipo": "iPhone", "product_type": "iPhone14,2", "model_number": "MLVF3QL/A", "hardware": "D63AP", "ios": "18.6.2", "build": "22G100", "seriale": "F2LXK0QJ0D", "imei": "356789104523871", "imei2": "356789104598264", "udid": "00008110-001A2B3C4D5E801E", "wifi": "a4:c3:f0:12:9e:3b", "bluetooth": "a4:c3:f0:12:9e:3c", "baseband": "6.00.00", "attivazione": "Activated", "telefono": null, "sim": "kCTSIMSupportSIMStatusReady"}, "memoria": {"totale": 256000000000, "dati": 243000000000, "libera": 9800000000}, "trova_il_mio": true, "batteria": {"livello": 64, "salute": 79, "fonte_salute": "NominalChargeCapacity", "cicli": 912, "temperatura": 31.4, "voltaggio": 3921, "in_carica": true, "alimentato": true, "carica_completa": false, "capacita_progetto": 3095, "capacita_attuale": 2445, "seriale_batteria": "F8Y2341ABCD1234"}, "componenti": [{"id": "schermo", "nome": "Schermo", "risponde": true, "driver": "AppleCLCD2"}, {"id": "touch", "nome": "Touch", "risponde": true, "driver": "AppleMultitouchDevice"}, {"id": "wifi", "nome": "Wi-Fi", "risponde": true, "driver": "AppleBCMWLANSkywalkInterface"}, {"id": "fotocamere", "nome": "Fotocamere (processore immagine)", "risponde": true, "driver": "AppleH16CamIn"}, {"id": "faceid", "nome": "Face ID", "risponde": false, "driver": null}, {"id": "audio", "nome": "Audio (codec)", "risponde": true, "driver": "AppleCS42L83Audio"}, {"id": "taptic", "nome": "Taptic Engine", "risponde": true, "driver": "AppleHapticsSupportCallan"}, {"id": "nfc", "nome": "NFC (Apple Pay)", "risponde": true, "driver": "AppleStockholmControl"}, {"id": "bluetooth", "nome": "Bluetooth", "risponde": true, "driver": "AppleConvergedIPCOLYBTControl"}, {"id": "modem", "nome": "Modem cellulare", "risponde": true, "driver": "AppleBasebandPCIControl"}, {"id": "batteria", "nome": "Chip della batteria", "risponde": true, "driver": "AppleSmartBatteryPack"}], "panic": [{"data": "2026-12-07 23:58:56.00 +0100", "causa": "Non risponde: Microfono 2, Barometro (sensore di pressione). Controlla il flex o il connettore di quel componente.", "area": "Sensori", "sensori": ["mic2", "prs0"], "testo": "panic(cpu 0 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord", "file": "panic-full-demo-1.ips"}, {"data": "2026-11-30 23:58:56.00 +0100", "causa": "Non risponde: Microfono 2. Controlla il flex o il connettore di quel componente.", "area": "Sensori", "sensori": ["mic2"], "testo": "panic(cpu 1 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord", "file": "panic-full-demo-2.ips"}, {"data": "2026-10-30 23:58:56.00 +0100", "causa": "Causa non riconosciuta: probabile errore di sistema o della scheda logica", "area": "Sistema", "sensori": [], "testo": "panic(cpu 4 caller 0xfffffff0): Kernel data abort.", "file": "panic-full-demo-3.ips"}], "controlli": [["Salute batteria", "ko", "79%: sotto l'80%, sostituzione consigliata."], ["Cicli di ricarica", "attenzione", "912 cicli: batteria molto usata."], ["Temperatura batteria", "ok", "31,4 °C."], ["Ricarica dal cavo", "ok", "Riconosce l'alimentazione dal cavo e si sta caricando."], ["Spazio libero", "attenzione", "9,8 GB liberi (4%): memoria quasi piena, può rallentare il telefono."], ["Attivazione", "ok", "Attivato."], ["Trova il mio", "attenzione", "Attivo: per la riparazione chiedi al cliente di disattivarlo."], ["Componenti interni", "attenzione", "Non rilevati: Face ID. Su alcuni modelli il nome cambia: confermali con il test manuale."], ["Riavvii anomali", "attenzione", "2 negli ultimi 30 giorni (3 in totale). Area sospetta: Sensori."], ["Modem e rete", "ok", "IMEI letto: 356789104523871."]]}/*FINE*/;
 
   if (window.DG_STAFF) $('banner').hidden = false;
   if (onHelper) { $('kick').textContent = 'IGroup Diagnosi · su questo Mac'; show('v-wait'); }

@@ -68,6 +68,123 @@ def salute_batteria(raw):
     return None, None
 
 
+# --------------------------------------------------------------------- componenti interni
+# Un componente compare nel registro hardware di iOS (IORegistry) solo quando il suo driver
+# lo ha trovato e ci comunica. I nomi dei driver cambiano tra modelli: per questo un componente
+# "non rilevato" va confermato con il test manuale, non e per forza guasto.
+COMPONENTI = [
+    ('schermo', 'Schermo', ['AppleCLCD2', 'AppleCLCD', 'IOMobileFramebuffer']),
+    ('touch', 'Touch', ['AppleMultitouchDevice', 'AppleMultitouchSPI']),
+    ('fotocamere', 'Fotocamere (processore immagine)', ['AppleH16CamIn', 'AppleH13CamIn', 'AppleH10CamIn', 'AppleH9CamIn', 'AppleH6CamIn', 'AppleH4CamIn']),
+    ('faceid', 'Face ID', ['ApplePearlSEPDriver', 'AppleH10PearlCamIn', 'AppleSEPPearl']),
+    ('audio', 'Audio (codec)', ['AppleCS42L83Audio', 'AppleCS42L77Audio', 'AppleCS42L75Audio', 'AppleCS46L06Audio', 'AppleEmbeddedAudio']),
+    ('taptic', 'Taptic Engine', ['AppleHapticsSupportCallan', 'AppleHapticsDriver', 'AppleHapticsSupportLEAP']),
+    ('nfc', 'NFC (Apple Pay)', ['AppleStockholmControl']),
+    ('bluetooth', 'Bluetooth', ['AppleConvergedIPCOLYBTControl', 'AppleBCMBTControl', 'AppleBluetoothModule']),
+    ('modem', 'Modem cellulare', ['AppleBasebandPCIControl', 'AppleBasebandManager', 'AppleBaseband']),
+    ('batteria', 'Chip della batteria', ['AppleSmartBatteryPack', 'IOPMPowerSource']),
+]
+
+
+async def componenti(d, disp):
+    out = []
+    for chiave, nome, classi in COMPONENTI:
+        trovato = None
+        for c in classi:
+            try:
+                r = await d.ioregistry(ioclass=c)
+            except Exception:  # noqa: BLE001
+                r = None
+            if r:
+                trovato = c
+                break
+        out.append({'id': chiave, 'nome': nome, 'risponde': bool(trovato), 'driver': trovato})
+    # Wi-Fi: lettura dedicata
+    wifi = None
+    try:
+        wifi = await d.get_wifi()
+    except Exception:  # noqa: BLE001
+        pass
+    out.insert(2, {'id': 'wifi', 'nome': 'Wi-Fi', 'risponde': bool(wifi), 'driver': (wifi or {}).get('IOClass') if isinstance(wifi, dict) else None})
+    # il modem conta come attivo anche se risponde con IMEI e firmware
+    for x in out:
+        if x['id'] == 'modem' and not x['risponde'] and disp.get('imei') and disp.get('baseband'):
+            x['risponde'], x['driver'] = True, 'IMEI e firmware letti'
+    return out
+
+
+# --------------------------------------------------------------------- riavvii anomali (panic)
+SENSORI = {
+    'mic1': 'Microfono 1', 'mic2': 'Microfono 2', 'mic3': 'Microfono 3', 'mic4': 'Microfono 4',
+    'prs0': 'Barometro (sensore di pressione)',
+    'TG0B': 'Sensore temperatura batteria', 'TG0V': 'Sensore temperatura batteria', 'TG0C': 'Sensore temperatura batteria',
+}
+CAUSE = [
+    (r'missing sensor', 'Un sensore non risponde', 'Sensori'),
+    (r'thermalmonitord', 'Sensori termici non rispondono: spesso flex di ricarica, batteria o microfoni', 'Sensori'),
+    (r'SMC PANIC', 'Controller di sistema (SMC): alimentazione o scheda logica', 'Scheda logica'),
+    (r'AOP PANIC|\bAOP\b', 'Coprocessore dei sensori (movimento, prossimità, Face ID)', 'Sensori'),
+    (r'\bANS2?\b|NAND|nvme', 'Memoria interna (NAND)', 'Memoria'),
+    (r'baseband|\bbbcpu\b|BBPANIC', 'Modem cellulare', 'Modem'),
+    (r'wifid|\bWLAN\b|AppleBCMWLAN', 'Chip Wi-Fi', 'Wi-Fi'),
+    (r'bluetoothd', 'Chip Bluetooth', 'Bluetooth'),
+    (r'backboardd', 'Schermo o touch (il sistema che li gestisce si è bloccato)', 'Schermo e touch'),
+    (r'applecamerad|AppleH\d+CamIn|\bisp\b', 'Fotocamera', 'Fotocamere'),
+    (r'SEP Panic|\bSEP\b', 'Secure Enclave (Face ID, Touch ID)', 'Face ID'),
+    (r'\bi2c\b', 'Un componente collegato non risponde sul bus I2C (flex o connettore)', 'Flex e connettori'),
+    (r'watchdog', 'Il sistema si è bloccato (watchdog)', 'Sistema'),
+]
+
+
+def analizza_panic(testo):
+    import re
+    stringa = testo
+    data = None
+    try:
+        righe = testo.split('\n', 1)
+        head = json.loads(righe[0])
+        data = head.get('timestamp')
+        corpo = json.loads(righe[1]) if len(righe) > 1 else {}
+        stringa = corpo.get('panicString') or testo
+        data = data or corpo.get('date')
+    except Exception:  # noqa: BLE001
+        pass
+    prima = stringa.strip().split('\n')[0][:300]
+    causa, area, sensori = 'Causa non riconosciuta: probabile errore di sistema o della scheda logica', 'Sistema', []
+    m = re.search(r'missing sensor\(s\):\s*([^\n\\"]+)', stringa, re.I)
+    if m:
+        sensori = [x.strip() for x in re.split(r'[,\s]+', m.group(1)) if x.strip()]
+    for rx, c, a in CAUSE:
+        if re.search(rx, stringa, re.I):
+            causa, area = c, a
+            break
+    if sensori:
+        nomi = [SENSORI.get(x, 'sensore ' + x) for x in sensori]
+        causa = 'Non risponde: ' + ', '.join(nomi) + '. Controlla il flex o il connettore di quel componente.'
+        area = 'Sensori'
+    return {'data': data, 'causa': causa, 'area': area, 'sensori': sensori, 'testo': prima}
+
+
+async def panic(lockdown):
+    from pymobiledevice3.services.crash_reports import CrashReportsManager
+    out = []
+    async with CrashReportsManager(lockdown) as cr:
+        try:
+            files = await cr.ls('/', depth=2)
+        except Exception:  # noqa: BLE001
+            files = await cr.ls('/')
+        pf = sorted([f for f in files if 'panic' in os.path.basename(f).lower() and not f.endswith('/')], reverse=True)[:12]
+        for f in pf:
+            try:
+                b = await cr.afc.get_file_contents(f)
+                x = analizza_panic(b.decode('utf-8', 'replace'))
+                x['file'] = os.path.basename(f)
+                out.append(x)
+            except Exception as e:  # noqa: BLE001
+                log('panic non leggibile', f, e)
+    return out
+
+
 async def _leggi(udid):
     from pymobiledevice3.lockdown import create_using_usbmux
     from pymobiledevice3.services.diagnostics import DiagnosticsService
@@ -149,10 +266,35 @@ async def _leggi(udid):
             except Exception:  # noqa: BLE001
                 pass
         rep['batteria'] = bat
+
+        # componenti interni
+        try:
+            async with DiagnosticsService(lockdown) as d:
+                rep['componenti'] = await componenti(d, disp)
+        except Exception as e:  # noqa: BLE001
+            log('componenti non leggibili:', e)
+            rep['componenti'] = None
+
+        # riavvii anomali
+        try:
+            rep['panic'] = await panic(lockdown)
+        except Exception as e:  # noqa: BLE001
+            log('log dei riavvii non leggibili:', e)
+            rep['panic'] = None
         rep['controlli'] = controlli(rep)
         return rep
     finally:
         await lockdown.close()
+
+
+def _giorni(data):
+    if not data:
+        return None
+    try:
+        t = datetime.strptime(str(data)[:19].replace('T', ' '), '%Y-%m-%d %H:%M:%S')
+        return (datetime.now() - t).days
+    except ValueError:
+        return None
 
 
 def it(n, d=1):
@@ -203,6 +345,27 @@ def controlli(rep):
         out.append(['Trova il mio', 'attenzione', 'Attivo: per la riparazione chiedi al cliente di disattivarlo.'])
     elif fm is False:
         out.append(['Trova il mio', 'ok', 'Disattivato.'])
+
+    comp = rep.get('componenti')
+    if comp:
+        assenti = [x['nome'] for x in comp if not x['risponde']]
+        essenziali = [x['nome'] for x in comp if not x['risponde'] and x['id'] in ('wifi', 'batteria')]
+        if essenziali:
+            out.append(['Componenti interni', 'ko', 'Non rispondono: ' + ', '.join(essenziali) + '.'])
+        elif assenti:
+            out.append(['Componenti interni', 'attenzione', 'Non rilevati: ' + ', '.join(assenti) + '. Su alcuni modelli il nome cambia: confermali con il test manuale.'])
+        else:
+            out.append(['Componenti interni', 'ok', 'Tutti i %d componenti controllati rispondono.' % len(comp)])
+
+    pn = rep.get('panic')
+    if pn is not None:
+        recenti = [x for x in pn if _giorni(x.get('data')) is not None and _giorni(x.get('data')) <= 30]
+        if not pn:
+            out.append(['Riavvii anomali', 'ok', 'Nessun riavvio anomalo registrato sul dispositivo.'])
+        else:
+            aree = sorted({x['area'] for x in (recenti or pn)})
+            esito = 'ko' if len(recenti) >= 3 else 'attenzione'
+            out.append(['Riavvii anomali', esito, '%d negli ultimi 30 giorni (%d in totale). Area sospetta: %s.' % (len(recenti), len(pn), ', '.join(aree))])
 
     if d.get('imei'):
         out.append(['Modem e rete', 'ok', 'IMEI letto: ' + d['imei'] + '.'])
@@ -291,6 +454,17 @@ def demo():
         'batteria': {'livello': 64, 'salute': 79, 'fonte_salute': 'NominalChargeCapacity', 'cicli': 912, 'temperatura': 31.4, 'voltaggio': 3921, 'in_carica': True, 'alimentato': True,
                      'carica_completa': False, 'capacita_progetto': 3095, 'capacita_attuale': 2445, 'seriale_batteria': 'F8Y2341ABCD1234'},
     }
+    oggi = datetime.now()
+    def gg(n):
+        from datetime import timedelta
+        return (oggi - timedelta(days=n)).strftime('%Y-%m-%d %H:%M:%S.00 +0100')
+    rep['componenti'] = [{'id': k, 'nome': n, 'risponde': k != 'faceid', 'driver': c[0] if k != 'faceid' else None} for k, n, c in COMPONENTI]
+    rep['componenti'].insert(2, {'id': 'wifi', 'nome': 'Wi-Fi', 'risponde': True, 'driver': 'AppleBCMWLANSkywalkInterface'})
+    rep['panic'] = [
+        dict(analizza_panic(json.dumps({'timestamp': gg(2)}) + '\n' + json.dumps({'panicString': 'panic(cpu 0 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord\nMissing sensor(s): mic2 prs0'})), file='panic-full-demo-1.ips'),
+        dict(analizza_panic(json.dumps({'timestamp': gg(9)}) + '\n' + json.dumps({'panicString': 'panic(cpu 1 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord\nMissing sensor(s): mic2'})), file='panic-full-demo-2.ips'),
+        dict(analizza_panic(json.dumps({'timestamp': gg(40)}) + '\n' + json.dumps({'panicString': 'panic(cpu 4 caller 0xfffffff0): Kernel data abort.'})), file='panic-full-demo-3.ips'),
+    ]
     rep['controlli'] = controlli(rep)
     stato['demo'] = {'udid': 'demo', 'stato': 'pronto', 'messaggio': '', 'report': rep, 'nome': rep['dispositivo']['nome'], 'modello': rep['dispositivo']['modello'], 'aggiornato': time.time()}
 
