@@ -38,6 +38,9 @@
   .kick{font-size:17px;font-weight:500;color:var(--ink-2);margin:0 0 10px;display:flex;align-items:center;gap:10px}
   .live{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;font-stretch:85%;background:var(--paper);border-radius:999px;padding:5px 11px 5px 9px}
   .live::before{content:"";width:9px;height:9px;border-radius:50%;background:#9AA7B1}
+  .ver{font-size:13px;color:var(--ink-2);font-stretch:85%}
+  .update{background:var(--tape);color:var(--ink);border-radius:14px;padding:14px 18px;margin:0 0 16px;font-size:15px;font-weight:600;line-height:1.45}
+  .update a{color:var(--ink)}
   .live.on::before{background:var(--done);box-shadow:0 0 0 3px rgba(30,138,87,.2)}
   h1{margin:0;font-weight:800;font-stretch:125%;font-size:clamp(36px,6.4vw,76px);line-height:.95;letter-spacing:-.025em;text-transform:uppercase;max-width:15ch}
   .btn{font:600 15px/1 var(--f);font-stretch:92%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:999px;padding:12px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
@@ -184,7 +187,7 @@
   <main class="wrap">
     <div class="top">
       <div>
-        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span></p>
+        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span></p>
         <h1>Diagnosi dispositivo</h1>
       </div>
       <div class="actions" id="topActions" hidden>
@@ -194,6 +197,7 @@
       </div>
     </div>
 
+    <p class="update" id="upd" hidden>Questo Mac usa una versione vecchia di IGroup Diagnosi. Chiudi la finestra del Terminale del programma, scarica lo zip dalla pagina Diagnosi di IGroup Staff, sostituisci la cartella e riaprilo.</p>
     <div class="tabs" id="tabs" hidden></div>
 
     <!-- programma non avviato (solo dentro IGroup Staff) -->
@@ -280,6 +284,8 @@
     if (ui.demo) return;
     get('/api/stato').then(function (s) {
       ui.fails = 0; setLive(true);
+      $('ver').textContent = 'Versione ' + (s.versione || '?') + (ULTIMA && s.versione !== ULTIMA ? ' · disponibile la ' + ULTIMA : '');
+      $('upd').hidden = !(ULTIMA && s.versione && s.versione !== ULTIMA);
       ui.devs = s.dispositivi || [];
       if (ui.sel && !ui.devs.some(function (d) { return d.udid === ui.sel; })) { ui.sel = null; }
       if (!ui.sel && ui.devs.length) ui.sel = (ui.devs.filter(function (d) { return d.stato === 'pronto'; })[0] || ui.devs[0]).udid;
@@ -475,10 +481,12 @@
 
   /* esempio usato da "Vedi un esempio" (gli stessi dati del programma avviato con --demo) */
   var DEMO = /*DEMO*/null/*FINE*/;
+  var ULTIMA = /*VER*/null/*FINEVER*/;
 
   if (window.DG_STAFF) $('banner').hidden = false;
   if (onHelper) { $('kick').textContent = 'IGroup Diagnosi · su questo Mac'; show('v-wait'); }
   else show('v-setup');
+  $('ver').textContent = ULTIMA ? 'Ultima versione: ' + ULTIMA : '';
   poll();
 })();
 </script>

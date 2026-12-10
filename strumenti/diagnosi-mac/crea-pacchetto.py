@@ -20,5 +20,9 @@ g.demo()
 html = open(os.path.join(QUI, 'diagnosi.html'), encoding='utf-8').read()
 demo_js = json.dumps(g.stato['demo']['report'], ensure_ascii=False, default=str).replace('</', '<\\/')
 html = html.replace('/*DEMO*/null/*FINE*/', '/*DEMO*/' + demo_js + '/*FINE*/')
+html = html.replace('/*VER*/null/*FINEVER*/', '/*VER*/' + json.dumps(g.VERSIONE) + '/*FINEVER*/')
+import hashlib
+h = hashlib.md5(open(os.path.join(DEST, 'igroup-diagnosi-mac.zip'), 'rb').read()).hexdigest()[:8]
+html = html.replace('href="./igroup-diagnosi-mac.zip"', 'href="./igroup-diagnosi-mac.zip?v=' + h + '"')
 open(os.path.join(DEST, 'index.html'), 'w', encoding='utf-8').write(html)
 print('ok')

@@ -22,7 +22,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.0'
+VERSIONE = '1.1'
 PORTA = 47811
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
 # pagine che possono leggere lo stato del programma (IGroup Staff online)
@@ -495,7 +495,7 @@ class Pagina(BaseHTTPRequestHandler):
         self.send_response(204)
         self._cors()
         self.send_header('Access-Control-Allow-Methods', 'GET, POST')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-IGroup')
         self.end_headers()
 
     def do_GET(self):
@@ -523,6 +523,11 @@ class Pagina(BaseHTTPRequestHandler):
 
     def do_POST(self):
         u = urlparse(self.path)
+        if u.path == '/api/chiudi' and self.headers.get('X-IGroup') == '1':
+            self._json({'ok': True})
+            log('chiuso per avviare una versione nuova')
+            threading.Timer(0.2, lambda: os._exit(0)).start()
+            return
         if u.path == '/api/rifai':
             udid = (parse_qs(u.query).get('udid') or [''])[0]
             with blocco:
@@ -539,15 +544,49 @@ class Pagina(BaseHTTPRequestHandler):
         self._json({'errore': 'pagina non trovata'}, 404)
 
 
+def versione_aperta():
+    import urllib.request
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:%d/api/stato' % PORTA, timeout=2) as r:
+            return json.loads(r.read().decode('utf-8')).get('versione') or '?'
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def avvia_server():
+    """Avvia il server; se e gia aperta un'altra versione la chiude e prende il suo posto."""
+    import urllib.request
+    for tentativo in range(12):
+        try:
+            return ThreadingHTTPServer(('127.0.0.1', PORTA), Pagina)
+        except OSError:
+            pass
+        v = versione_aperta()
+        if v == VERSIONE:
+            print('IGroup Diagnosi %s è già aperto: apro la pagina nel browser.' % VERSIONE)
+            return None
+        if tentativo == 0:
+            print('È aperta un\'altra versione di IGroup Diagnosi (%s): la chiudo e avvio la %s.' % (v or 'vecchia', VERSIONE))
+            try:
+                req = urllib.request.Request('http://127.0.0.1:%d/api/chiudi' % PORTA, data=b'', method='POST', headers={'X-IGroup': '1'})
+                urllib.request.urlopen(req, timeout=2).close()
+            except Exception:  # noqa: BLE001
+                pass
+        time.sleep(0.5)
+    print('')
+    print('  Non riesco a chiudere la versione vecchia di IGroup Diagnosi.')
+    print('  Chiudi la sua finestra del Terminale (o riavvia il Mac) e riapri il programma.')
+    print('')
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser(description='IGroup Diagnosi')
     ap.add_argument('--demo', action='store_true', help='mostra dati di esempio, senza dispositivo')
     ap.add_argument('--no-browser', action='store_true', help='non aprire il browser')
     a = ap.parse_args()
-    try:
-        srv = ThreadingHTTPServer(('127.0.0.1', PORTA), Pagina)
-    except OSError:
-        print('IGroup Diagnosi è già aperto: apro la pagina nel browser.')
+    srv = avvia_server()
+    if srv is None:
         if not a.no_browser:
             webbrowser.open('http://127.0.0.1:%d/' % PORTA)
         return

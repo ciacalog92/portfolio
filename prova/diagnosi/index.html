@@ -38,6 +38,9 @@
   .kick{font-size:17px;font-weight:500;color:var(--ink-2);margin:0 0 10px;display:flex;align-items:center;gap:10px}
   .live{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;font-stretch:85%;background:var(--paper);border-radius:999px;padding:5px 11px 5px 9px}
   .live::before{content:"";width:9px;height:9px;border-radius:50%;background:#9AA7B1}
+  .ver{font-size:13px;color:var(--ink-2);font-stretch:85%}
+  .update{background:var(--tape);color:var(--ink);border-radius:14px;padding:14px 18px;margin:0 0 16px;font-size:15px;font-weight:600;line-height:1.45}
+  .update a{color:var(--ink)}
   .live.on::before{background:var(--done);box-shadow:0 0 0 3px rgba(30,138,87,.2)}
   h1{margin:0;font-weight:800;font-stretch:125%;font-size:clamp(36px,6.4vw,76px);line-height:.95;letter-spacing:-.025em;text-transform:uppercase;max-width:15ch}
   .btn{font:600 15px/1 var(--f);font-stretch:92%;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:999px;padding:12px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
@@ -184,7 +187,7 @@
   <main class="wrap">
     <div class="top">
       <div>
-        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span></p>
+        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span></p>
         <h1>Diagnosi dispositivo</h1>
       </div>
       <div class="actions" id="topActions" hidden>
@@ -194,6 +197,7 @@
       </div>
     </div>
 
+    <p class="update" id="upd" hidden>Questo Mac usa una versione vecchia di IGroup Diagnosi. Chiudi la finestra del Terminale del programma, scarica lo zip dalla pagina Diagnosi di IGroup Staff, sostituisci la cartella e riaprilo.</p>
     <div class="tabs" id="tabs" hidden></div>
 
     <!-- programma non avviato (solo dentro IGroup Staff) -->
@@ -210,7 +214,7 @@
           </ol>
           <p class="note">L'avviso di macOS compare perché il programma non è firmato con un account sviluppatore Apple: non è un virus. “Apri comunque” serve solo la prima volta su ogni Mac.</p>
           <div class="actions" style="margin-top:20px">
-            <a class="btn dark" href="./igroup-diagnosi-mac.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Scarica per Mac</a>
+            <a class="btn dark" href="./igroup-diagnosi-mac.zip?v=39abb4ee" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Scarica per Mac</a>
             <a class="btn" href="http://127.0.0.1:47811/" target="_blank" rel="noopener">Programma già avviato? Apri</a>
             <button type="button" class="btn" id="demo">Vedi un esempio</button>
           </div>
@@ -280,6 +284,8 @@
     if (ui.demo) return;
     get('/api/stato').then(function (s) {
       ui.fails = 0; setLive(true);
+      $('ver').textContent = 'Versione ' + (s.versione || '?') + (ULTIMA && s.versione !== ULTIMA ? ' · disponibile la ' + ULTIMA : '');
+      $('upd').hidden = !(ULTIMA && s.versione && s.versione !== ULTIMA);
       ui.devs = s.dispositivi || [];
       if (ui.sel && !ui.devs.some(function (d) { return d.udid === ui.sel; })) { ui.sel = null; }
       if (!ui.sel && ui.devs.length) ui.sel = (ui.devs.filter(function (d) { return d.stato === 'pronto'; })[0] || ui.devs[0]).udid;
@@ -474,11 +480,13 @@
   });
 
   /* esempio usato da "Vedi un esempio" (gli stessi dati del programma avviato con --demo) */
-  var DEMO = /*DEMO*/{"letto": "2026-12-09T23:58:56", "dispositivo": {"nome": "iPhone di Giulia", "modello": "iPhone 13 Pro", "tipo": "iPhone", "product_type": "iPhone14,2", "model_number": "MLVF3QL/A", "hardware": "D63AP", "ios": "18.6.2", "build": "22G100", "seriale": "F2LXK0QJ0D", "imei": "356789104523871", "imei2": "356789104598264", "udid": "00008110-001A2B3C4D5E801E", "wifi": "a4:c3:f0:12:9e:3b", "bluetooth": "a4:c3:f0:12:9e:3c", "baseband": "6.00.00", "attivazione": "Activated", "telefono": null, "sim": "kCTSIMSupportSIMStatusReady"}, "memoria": {"totale": 256000000000, "dati": 243000000000, "libera": 9800000000}, "trova_il_mio": true, "batteria": {"livello": 64, "salute": 79, "fonte_salute": "NominalChargeCapacity", "cicli": 912, "temperatura": 31.4, "voltaggio": 3921, "in_carica": true, "alimentato": true, "carica_completa": false, "capacita_progetto": 3095, "capacita_attuale": 2445, "seriale_batteria": "F8Y2341ABCD1234"}, "componenti": [{"id": "schermo", "nome": "Schermo", "risponde": true, "driver": "AppleCLCD2"}, {"id": "touch", "nome": "Touch", "risponde": true, "driver": "AppleMultitouchDevice"}, {"id": "wifi", "nome": "Wi-Fi", "risponde": true, "driver": "AppleBCMWLANSkywalkInterface"}, {"id": "fotocamere", "nome": "Fotocamere (processore immagine)", "risponde": true, "driver": "AppleH16CamIn"}, {"id": "faceid", "nome": "Face ID", "risponde": false, "driver": null}, {"id": "audio", "nome": "Audio (codec)", "risponde": true, "driver": "AppleCS42L83Audio"}, {"id": "taptic", "nome": "Taptic Engine", "risponde": true, "driver": "AppleHapticsSupportCallan"}, {"id": "nfc", "nome": "NFC (Apple Pay)", "risponde": true, "driver": "AppleStockholmControl"}, {"id": "bluetooth", "nome": "Bluetooth", "risponde": true, "driver": "AppleConvergedIPCOLYBTControl"}, {"id": "modem", "nome": "Modem cellulare", "risponde": true, "driver": "AppleBasebandPCIControl"}, {"id": "batteria", "nome": "Chip della batteria", "risponde": true, "driver": "AppleSmartBatteryPack"}], "panic": [{"data": "2026-12-07 23:58:56.00 +0100", "causa": "Non risponde: Microfono 2, Barometro (sensore di pressione). Controlla il flex o il connettore di quel componente.", "area": "Sensori", "sensori": ["mic2", "prs0"], "testo": "panic(cpu 0 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord", "file": "panic-full-demo-1.ips"}, {"data": "2026-11-30 23:58:56.00 +0100", "causa": "Non risponde: Microfono 2. Controlla il flex o il connettore di quel componente.", "area": "Sensori", "sensori": ["mic2"], "testo": "panic(cpu 1 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord", "file": "panic-full-demo-2.ips"}, {"data": "2026-10-30 23:58:56.00 +0100", "causa": "Causa non riconosciuta: probabile errore di sistema o della scheda logica", "area": "Sistema", "sensori": [], "testo": "panic(cpu 4 caller 0xfffffff0): Kernel data abort.", "file": "panic-full-demo-3.ips"}], "controlli": [["Salute batteria", "ko", "79%: sotto l'80%, sostituzione consigliata."], ["Cicli di ricarica", "attenzione", "912 cicli: batteria molto usata."], ["Temperatura batteria", "ok", "31,4 °C."], ["Ricarica dal cavo", "ok", "Riconosce l'alimentazione dal cavo e si sta caricando."], ["Spazio libero", "attenzione", "9,8 GB liberi (4%): memoria quasi piena, può rallentare il telefono."], ["Attivazione", "ok", "Attivato."], ["Trova il mio", "attenzione", "Attivo: per la riparazione chiedi al cliente di disattivarlo."], ["Componenti interni", "attenzione", "Non rilevati: Face ID. Su alcuni modelli il nome cambia: confermali con il test manuale."], ["Riavvii anomali", "attenzione", "2 negli ultimi 30 giorni (3 in totale). Area sospetta: Sensori."], ["Modem e rete", "ok", "IMEI letto: 356789104523871."]]}/*FINE*/;
+  var DEMO = /*DEMO*/{"letto": "2026-12-10T00:10:05", "dispositivo": {"nome": "iPhone di Giulia", "modello": "iPhone 13 Pro", "tipo": "iPhone", "product_type": "iPhone14,2", "model_number": "MLVF3QL/A", "hardware": "D63AP", "ios": "18.6.2", "build": "22G100", "seriale": "F2LXK0QJ0D", "imei": "356789104523871", "imei2": "356789104598264", "udid": "00008110-001A2B3C4D5E801E", "wifi": "a4:c3:f0:12:9e:3b", "bluetooth": "a4:c3:f0:12:9e:3c", "baseband": "6.00.00", "attivazione": "Activated", "telefono": null, "sim": "kCTSIMSupportSIMStatusReady"}, "memoria": {"totale": 256000000000, "dati": 243000000000, "libera": 9800000000}, "trova_il_mio": true, "batteria": {"livello": 64, "salute": 79, "fonte_salute": "NominalChargeCapacity", "cicli": 912, "temperatura": 31.4, "voltaggio": 3921, "in_carica": true, "alimentato": true, "carica_completa": false, "capacita_progetto": 3095, "capacita_attuale": 2445, "seriale_batteria": "F8Y2341ABCD1234"}, "componenti": [{"id": "schermo", "nome": "Schermo", "risponde": true, "driver": "AppleCLCD2"}, {"id": "touch", "nome": "Touch", "risponde": true, "driver": "AppleMultitouchDevice"}, {"id": "wifi", "nome": "Wi-Fi", "risponde": true, "driver": "AppleBCMWLANSkywalkInterface"}, {"id": "fotocamere", "nome": "Fotocamere (processore immagine)", "risponde": true, "driver": "AppleH16CamIn"}, {"id": "faceid", "nome": "Face ID", "risponde": false, "driver": null}, {"id": "audio", "nome": "Audio (codec)", "risponde": true, "driver": "AppleCS42L83Audio"}, {"id": "taptic", "nome": "Taptic Engine", "risponde": true, "driver": "AppleHapticsSupportCallan"}, {"id": "nfc", "nome": "NFC (Apple Pay)", "risponde": true, "driver": "AppleStockholmControl"}, {"id": "bluetooth", "nome": "Bluetooth", "risponde": true, "driver": "AppleConvergedIPCOLYBTControl"}, {"id": "modem", "nome": "Modem cellulare", "risponde": true, "driver": "AppleBasebandPCIControl"}, {"id": "batteria", "nome": "Chip della batteria", "risponde": true, "driver": "AppleSmartBatteryPack"}], "panic": [{"data": "2026-12-08 00:10:05.00 +0100", "causa": "Non risponde: Microfono 2, Barometro (sensore di pressione). Controlla il flex o il connettore di quel componente.", "area": "Sensori", "sensori": ["mic2", "prs0"], "testo": "panic(cpu 0 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord", "file": "panic-full-demo-1.ips"}, {"data": "2026-12-01 00:10:05.00 +0100", "causa": "Non risponde: Microfono 2. Controlla il flex o il connettore di quel componente.", "area": "Sensori", "sensori": ["mic2"], "testo": "panic(cpu 1 caller 0xfffffff0): userspace watchdog timeout: no successful checkins from thermalmonitord", "file": "panic-full-demo-2.ips"}, {"data": "2026-10-31 00:10:05.00 +0100", "causa": "Causa non riconosciuta: probabile errore di sistema o della scheda logica", "area": "Sistema", "sensori": [], "testo": "panic(cpu 4 caller 0xfffffff0): Kernel data abort.", "file": "panic-full-demo-3.ips"}], "controlli": [["Salute batteria", "ko", "79%: sotto l'80%, sostituzione consigliata."], ["Cicli di ricarica", "attenzione", "912 cicli: batteria molto usata."], ["Temperatura batteria", "ok", "31,4 °C."], ["Ricarica dal cavo", "ok", "Riconosce l'alimentazione dal cavo e si sta caricando."], ["Spazio libero", "attenzione", "9,8 GB liberi (4%): memoria quasi piena, può rallentare il telefono."], ["Attivazione", "ok", "Attivato."], ["Trova il mio", "attenzione", "Attivo: per la riparazione chiedi al cliente di disattivarlo."], ["Componenti interni", "attenzione", "Non rilevati: Face ID. Su alcuni modelli il nome cambia: confermali con il test manuale."], ["Riavvii anomali", "attenzione", "2 negli ultimi 30 giorni (3 in totale). Area sospetta: Sensori."], ["Modem e rete", "ok", "IMEI letto: 356789104523871."]]}/*FINE*/;
+  var ULTIMA = /*VER*/"1.1"/*FINEVER*/;
 
   if (window.DG_STAFF) $('banner').hidden = false;
   if (onHelper) { $('kick').textContent = 'IGroup Diagnosi · su questo Mac'; show('v-wait'); }
   else show('v-setup');
+  $('ver').textContent = ULTIMA ? 'Ultima versione: ' + ULTIMA : '';
   poll();
 })();
 </script>
