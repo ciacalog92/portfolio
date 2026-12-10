@@ -22,7 +22,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.2'
+VERSIONE = '1.3'
 PORTA = 47811
 CARTELLA = os.path.dirname(os.path.abspath(__file__))
 # pagine che possono leggere lo stato del programma (IGroup Staff online)
