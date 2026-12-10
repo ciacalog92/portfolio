@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#E6ECEF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Test del dispositivo — IGroup</title>
+<link rel="icon" href="../../../favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<style>
+  :root{--mat:#E6ECEF;--mat-line:#D3DCE1;--ink:#1B2A36;--ink-2:#4E5D69;--paper:#fff;--blue:#1561D6;--tape:#FFC83D;--done:#1E8A57;--red:#C4291C;
+    --f:"Archivo",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%}
+  body{background-color:var(--mat);background-image:linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+    background-size:28px 28px;background-position:-1px -1px;color:var(--ink);font-family:var(--f);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+  button{font:inherit;color:inherit}
+  .wrap{max-width:560px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(22px + env(safe-area-inset-bottom,0px))}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px;font-size:14px;font-weight:600;color:var(--ink-2)}
+  .prog{display:flex;gap:4px;flex:1;max-width:220px}
+  .prog i{flex:1;height:6px;border-radius:999px;background:var(--mat-line)}
+  .prog i.ok{background:var(--done)}.prog i.ko{background:var(--red)}.prog i.na{background:#9AA7B1}.prog i.cur{background:var(--ink)}
+  .card{background:var(--paper);border-radius:18px;padding:24px 20px;flex:1;display:flex;flex-direction:column}
+  .lbl{font-size:12px;font-weight:700;font-stretch:80%;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-2);margin:0 0 8px}
+  h1{margin:0 0 10px;font-weight:800;font-stretch:125%;font-size:36px;line-height:.95;letter-spacing:-.02em;text-transform:uppercase}
+  h2{margin:0 0 8px;font-weight:800;font-stretch:115%;font-size:28px;line-height:1.05;letter-spacing:-.01em}
+  p{margin:0 0 14px;font-size:16.5px;line-height:1.45;color:var(--ink-2)}
+  .grow{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:12px 0}
+  .btns{display:grid;gap:10px;margin-top:auto;padding-top:16px}
+  .btns.two{grid-template-columns:1fr 1fr}
+  .btn{border:2px solid var(--ink);background:var(--paper);border-radius:14px;padding:16px;font-size:17px;font-weight:700;font-stretch:95%;cursor:pointer;text-align:center}
+  .btn.dark{background:var(--ink);color:#fff}
+  .btn.ok{background:var(--done);border-color:var(--done);color:#fff}
+  .btn.ko{background:#fff;border-color:var(--red);color:var(--red)}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2);font-weight:600;padding:10px}
+  .btn:active{transform:scale(.98)}
+  .icon{width:96px;height:96px;border-radius:50%;background:var(--mat);display:grid;place-items:center}
+  .icon svg{width:46px;height:46px}
+  .meter{width:100%;height:22px;border-radius:999px;background:var(--mat);overflow:hidden}
+  .meter i{display:block;height:100%;width:0;background:var(--done);border-radius:999px;transition:width .08s}
+  .big{font-weight:800;font-stretch:120%;font-size:44px;font-variant-numeric:tabular-nums}
+  video{width:100%;max-height:52vh;border-radius:14px;background:#000;object-fit:cover}
+  .err{background:#FBE7E5;color:var(--red);border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;width:100%}
+  .vals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+  .vals div{background:var(--mat);border-radius:12px;padding:10px;text-align:center}
+  .vals b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+  .vals span{font-size:12px;color:var(--ink-2)}
+  .chk{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+  .chk i{width:22px;height:22px;border-radius:50%;background:var(--mat);display:grid;place-items:center;font-style:normal;font-size:13px}
+  .chk.on i{background:var(--done);color:#fff}
+  /* schermo intero: touch e colori */
+  .full{position:fixed;inset:0;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none}
+  .grid{display:grid;width:100%;height:100%}
+  .grid span{border:1px solid rgba(27,42,54,.12);background:#fff}
+  .grid span.on{background:var(--done);border-color:var(--done)}
+  .hint{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
+  .giveup{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;border:0;background:rgba(27,42,54,.85);color:#fff;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:700}
+  .sum{list-style:none;margin:6px 0 0;padding:0}
+  .sum li{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1.5px dashed var(--mat-line);font-size:16px;font-weight:600}
+  .sum li:first-child{border-top:0}
+  .stamp{transform:rotate(-6deg);font:800 12px/1 var(--f);font-stretch:70%;letter-spacing:.06em;text-transform:uppercase;padding:5px 7px;border:2px solid currentColor;border-radius:5px}
+  .s-ok{color:var(--done)}.s-ko{color:var(--red)}.s-na{color:var(--ink-2)}
+  .sent{background:#E6F4EC;color:var(--done);border-radius:12px;padding:12px 14px;font-weight:700;font-size:15px;margin-top:14px}
+  .sent.off{background:var(--mat);color:var(--ink-2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span id="step-l">IGroup · Test</span><div class="prog" id="prog"></div></div>
+  <div class="card" id="card"></div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var SB = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/diagnosi_test';
+  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZlaXJrZGNpZGljbmduYm9tZ2VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwODU0OTAsImV4cCI6MjA5ODY2MTQ5MH0.6Hj7NnOL3wFXTR5IOoArIGcTYC8m1kZHO1EmJSlIF-4';
+  var SID = (new URLSearchParams(location.search).get('s') || '').toLowerCase();
+  if (!/^[0-9a-f-]{36}$/.test(SID)) SID = '';
+  var esiti = {}, cur = -1, cleanup = null;
+  var card = document.getElementById('card');
+  function $(s) { return card.querySelector(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var IC = {
+    touch: '<path d="M9 11V5a2 2 0 0 1 4 0v6m0-2a2 2 0 0 1 4 0v3m0-1a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L4 16a2 2 0 0 1 3-2.6L9 15V11"/>',
+    color: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',
+    sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    move: '<path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/>',
+    gps: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>'
+  };
+  function icon(n) { return '<div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + IC[n] + '</svg></div>'; }
+
+  /* ---------- invio dei risultati alla diagnosi sul Mac ---------- */
+  var sendTimer = null, lastSendOk = null;
+  function invia() {
+    if (!SID) return;
+    clearTimeout(sendTimer);
+    sendTimer = setTimeout(function () {
+      var info = { schermo: screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio || 1), ua: navigator.userAgent.slice(0, 180), fatti: Object.keys(esiti).length, totale: TESTS.length };
+      fetch(SB + '?on_conflict=id', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ id: SID, esiti: esiti, info: info, updated_at: new Date().toISOString() }) })
+        .then(function (r) { lastSendOk = r.ok; }).catch(function () { lastSendOk = false; });
+    }, 150);
+  }
+
+  function prog() {
+    document.getElementById('prog').innerHTML = TESTS.map(function (t, i) { return '<i class="' + (esiti[t.id] || (i === cur ? 'cur' : '')) + '"></i>'; }).join('');
+    document.getElementById('step-l').textContent = cur >= 0 && cur < TESTS.length ? 'Test ' + (cur + 1) + ' di ' + TESTS.length : 'IGroup · Test';
+  }
+  function fine(id, v) {
+    if (cleanup) { try { cleanup(); } catch (e) {} cleanup = null; }
+    esiti[id] = v; invia();
+    vai(cur + 1);
+  }
+  function domanda(id, testo, okLbl, koLbl) {
+    return '<div class="btns two"><button class="btn ko" data-r="ko">' + (koLbl || 'No') + '</button><button class="btn ok" data-r="ok">' + (okLbl || 'Sì') + '</button></div>'
+      + '<button class="btn ghost" data-r="na">Salta questo test</button>';
+  }
+  card.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-r]'); if (!b || cur < 0 || cur >= TESTS.length) return;
+    fine(TESTS[cur].id, b.getAttribute('data-r'));
+  });
+
+  /* ---------- i test ---------- */
+  var TESTS = [
+    { id: 'touch', nome: 'Touch', run: function () {
+      card.innerHTML = '<p class="lbl">Schermo</p><h2>Touch</h2><p>Passa il dito su tutti i riquadri finché diventano verdi. Un riquadro che non si colora indica una zona del touch che non funziona.</p><div class="grow">' + icon('touch') + '</div><div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="na">Salta questo test</button>';
+      $('#go').onclick = function () {
+        var cols = 6, rows = Math.max(10, Math.round(cols * innerHeight / innerWidth)), n = cols * rows, fatti = 0;
+        var full = document.createElement('div'); full.className = 'full';
+        full.innerHTML = '<div class="grid" style="grid-template-columns:repeat(' + cols + ',1fr);grid-template-rows:repeat(' + rows + ',1fr)">' + new Array(n + 1).join('<span></span>') + '</div><div class="hint" id="th">0 di ' + n + '</div><button class="giveup" id="tg">Una zona non risponde</button>';
+        document.body.appendChild(full);
+        var cells = full.querySelectorAll('.grid span'), th = full.querySelector('#th');
+        function hit(x, y) {
+          var el = document.elementFromPoint(x, y);
+          if (el && el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('grid') && !el.classList.contains('on')) {
+            el.classList.add('on'); fatti++; th.textContent = fatti + ' di ' + n;
+            if (fatti === n) { setTimeout(function () { full.remove(); fine('touch', 'ok'); }, 250); }
+          }
+        }
+        full.addEventListener('touchstart', function (e) { e.preventDefault(); for (var i = 0; i < e.touches.length; i++) hit(e.touches[i].clientX, e.touches[i].clientY); }, { passive: false });
+        full.addEventListener('touchmove', function (e) { e.preventDefault(); for (var i = 0; i < e.touches.length; i++) hit(e.touches[i].clientX, e.touches[i].clientY); }, { passive: false });
+        full.addEventListener('mousemove', function (e) { if (e.buttons) hit(e.clientX, e.clientY); });
+        full.querySelector('#tg').addEventListener('click', function () { full.remove(); fine('touch', 'ko'); });
+        full.querySelector('#tg').addEventListener('touchstart', function (e) { e.stopPropagation(); }, { passive: true });
+        cleanup = function () { full.remove(); };
+      };
+    } },
+    { id: 'colori', nome: 'Colori e pixel', run: function () {
+      card.innerHTML = '<p class="lbl">Schermo</p><h2>Colori e pixel</h2><p>Lo schermo diventa di diversi colori pieni. Tocca per passare al colore successivo e cerca macchie, righe, pixel spenti o zone più scure.</p><div class="grow">' + icon('color') + '</div><div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="na">Salta questo test</button>';
+      $('#go').onclick = function () {
+        var col = ['#ffffff', '#000000', '#ff0000', '#00ff00', '#0000ff', '#808080'], i = 0;
+        var full = document.createElement('div'); full.className = 'full'; full.style.background = col[0];
+        full.innerHTML = '<div class="hint">Tocca per cambiare colore · 1 di ' + col.length + '</div>';
+        document.body.appendChild(full);
+        var hint = full.querySelector('.hint');
+        full.addEventListener('click', function () {
+          i++;
+          if (i >= col.length) {
+            full.remove();
+            card.innerHTML = '<p class="lbl">Schermo</p><h2>Hai visto macchie, righe o pixel spenti?</h2><div class="grow">' + icon('color') + '</div>'
+              + '<div class="btns two"><button class="btn ok" data-r="ok">No, tutto ok</button><button class="btn ko" data-r="ko">Sì, difetti</button></div><button class="btn ghost" id="again">Rivedi i colori</button>';
+            $('#again').onclick = function () { TESTS[cur].run(); };
+            return;
+          }
+          full.style.background = col[i]; hint.textContent = 'Tocca per cambiare colore · ' + (i + 1) + ' di ' + col.length;
+          hint.style.background = i === 1 ? '#fff' : ''; hint.style.color = i === 1 ? '#1B2A36' : '';
+        });
+        cleanup = function () { full.remove(); };
+      };
+    } },
+    { id: 'altoparlante', nome: 'Altoparlante', run: function () {
+      card.innerHTML = '<p class="lbl">Audio</p><h2>Altoparlante</h2><p>Alza il volume e premi “Riproduci”: senti tre note dall’altoparlante in basso.</p><div class="grow">' + icon('sound') + '<button class="btn dark" id="play" style="width:100%">Riproduci</button></div>'
+        + '<p style="text-align:center;margin:0">Hai sentito le tre note forti e pulite?</p>' + domanda('altoparlante');
+      var audio = null;
+      $('#play').onclick = function () {
+        if (!audio) audio = new Audio(wav());
+        audio.currentTime = 0; audio.play().catch(function () {});
+      };
+      cleanup = function () { if (audio) audio.pause(); };
+    } },
+    { id: 'microfono', nome: 'Microfono', run: function () {
+      card.innerHTML = '<p class="lbl">Audio</p><h2>Microfono</h2><p>Premi “Inizia” e consenti l’uso del microfono, poi parla o soffia vicino al telefono.</p><div class="grow">' + icon('mic') + '<div class="meter"><i id="lv"></i></div><div id="me" hidden class="err"></div></div>'
+        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">Nessun segnale</button><button class="btn ghost" data-r="na">Salta questo test</button>';
+      var stream = null, ctx = null, raf = 0;
+      cleanup = function () { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); if (ctx) ctx.close(); };
+      $('#go').onclick = function () {
+        this.disabled = true; this.textContent = 'In ascolto…';
+        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+          stream = s; ctx = new (window.AudioContext || window.webkitAudioContext)();
+          var an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(s).connect(an);
+          var buf = new Float32Array(an.fftSize), sopra = 0;
+          (function loop() {
+            an.getFloatTimeDomainData(buf);
+            var rms = 0; for (var i = 0; i < buf.length; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / buf.length);
+            var lv = Math.min(100, rms * 600); var el = card.querySelector('#lv'); if (el) el.style.width = lv + '%';
+            sopra = lv > 35 ? sopra + 1 : Math.max(0, sopra - 1);
+            if (sopra > 18) { fine('microfono', 'ok'); return; }
+            raf = requestAnimationFrame(loop);
+          })();
+        }).catch(function (e) { var m = $('#me'); m.hidden = false; m.textContent = 'Microfono non disponibile: ' + (e && e.name === 'NotAllowedError' ? 'permesso negato. Riprova e tocca “Consenti”.' : 'nessun segnale dal microfono.'); var g = $('#go'); g.disabled = false; g.textContent = 'Riprova'; });
+      };
+    } },
+    camTest('cam_post', 'Fotocamera posteriore', 'environment'),
+    camTest('cam_ant', 'Fotocamera anteriore', 'user'),
+    { id: 'movimento', nome: 'Sensori di movimento', run: function () {
+      card.innerHTML = '<p class="lbl">Sensori</p><h2>Accelerometro e giroscopio</h2><p>Premi “Inizia”, consenti l’accesso al movimento, poi muovi e ruota il telefono.</p><div class="grow">' + icon('move')
+        + '<div class="vals"><div><b id="ax">–</b><span>X</span></div><div><b id="ay">–</b><span>Y</span></div><div><b id="az">–</b><span>Z</span></div></div>'
+        + '<div class="chk" id="c1"><i>✓</i>Accelerometro</div><div class="chk" id="c2"><i>✓</i>Giroscopio</div><div id="se" hidden class="err"></div></div>'
+        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">I valori non cambiano</button><button class="btn ghost" data-r="na">Salta questo test</button>';
+      var on = function () {}, acc = false, gyr = false, base = null;
+      cleanup = function () { window.removeEventListener('devicemotion', on); };
+      $('#go').onclick = function () {
+        var start = function () {
+          on = function (e) {
+            var a = e.accelerationIncludingGravity || {}, r = e.rotationRate || {};
+            if (a.x != null) {
+              $('#ax').textContent = a.x.toFixed(1); $('#ay').textContent = a.y.toFixed(1); $('#az').textContent = a.z.toFixed(1);
+              if (!base) base = [a.x, a.y, a.z];
+              if (Math.abs(a.x - base[0]) + Math.abs(a.y - base[1]) + Math.abs(a.z - base[2]) > 6) { acc = true; $('#c1').classList.add('on'); }
+            }
+            if (r.alpha != null && Math.abs(r.alpha) + Math.abs(r.beta) + Math.abs(r.gamma) > 120) { gyr = true; $('#c2').classList.add('on'); }
+            if (acc && gyr) { setTimeout(function () { fine('movimento', 'ok'); }, 400); window.removeEventListener('devicemotion', on); }
+          };
+          window.addEventListener('devicemotion', on);
+          var g = $('#go'); g.disabled = true; g.textContent = 'Muovi il telefono…';
+        };
+        if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
+          DeviceMotionEvent.requestPermission().then(function (p) { if (p === 'granted') start(); else { var m = $('#se'); m.hidden = false; m.textContent = 'Permesso negato: chiudi e riapri la pagina, poi tocca “Consenti”.'; } }).catch(function () { start(); });
+        } else start();
+      };
+    } },
+    { id: 'gps', nome: 'GPS e bussola', run: function () {
+      card.innerHTML = '<p class="lbl">Sensori</p><h2>GPS e bussola</h2><p>Premi “Inizia” e consenti la posizione. Serve solo per il test: la posizione non viene salvata.</p><div class="grow">' + icon('gps')
+        + '<div class="chk" id="g1"><i>✓</i><span id="g1t">Posizione GPS</span></div><div class="chk" id="g2"><i>✓</i><span id="g2t">Bussola</span></div><div id="ge" hidden class="err"></div></div>'
+        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">Non trova la posizione</button><button class="btn ghost" data-r="na">Salta questo test</button>';
+      var gps = false, bus = false, on = function () {}, wid = null;
+      cleanup = function () { window.removeEventListener('deviceorientation', on); if (wid != null) navigator.geolocation.clearWatch(wid); };
+      function check() { if (gps && bus) setTimeout(function () { fine('gps', 'ok'); }, 500); }
+      $('#go').onclick = function () {
+        var g = $('#go'); g.disabled = true; g.textContent = 'Cerco la posizione…';
+        wid = navigator.geolocation.watchPosition(function (p) {
+          gps = true; $('#g1').classList.add('on'); $('#g1t').textContent = 'Posizione GPS (precisione ' + Math.round(p.coords.accuracy) + ' m)'; check();
+        }, function (e) { var m = $('#ge'); m.hidden = false; m.textContent = e.code === 1 ? 'Permesso negato per la posizione.' : 'Posizione non trovata: prova vicino a una finestra.'; }, { enableHighAccuracy: true, timeout: 20000 });
+        on = function (e) { var h = e.webkitCompassHeading; if (h != null && !isNaN(h)) { bus = true; $('#g2').classList.add('on'); $('#g2t').textContent = 'Bussola (' + Math.round(h) + '°)'; check(); } };
+        var att = function () { window.addEventListener('deviceorientation', on); };
+        if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then(att).catch(att); else att();
+      };
+    } }
+  ];
+
+  function camTest(id, nome, facing) {
+    return { id: id, nome: nome, run: function () {
+      card.innerHTML = '<p class="lbl">Fotocamere</p><h2>' + nome + '</h2><p>Consenti l’uso della fotocamera e controlla che l’immagine sia nitida, senza macchie o righe.</p>'
+        + '<div class="grow"><video id="v" playsinline muted autoplay></video><div id="ce" hidden class="err"></div></div>'
+        + '<p style="text-align:center;margin:0">L’immagine è nitida e a fuoco?</p>' + domanda(id);
+      var stream = null;
+      cleanup = function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); };
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: facing } }, audio: false })
+        .catch(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: false }); })
+        .then(function (s) { stream = s; var v = $('#v'); if (v) { v.srcObject = s; v.play().catch(function () {}); } })
+        .catch(function (e) { var m = $('#ce'); if (!m) return; m.hidden = false; $('#v').hidden = true; m.textContent = e && e.name === 'NotAllowedError' ? 'Permesso negato: tocca “Consenti” quando Safari lo chiede.' : 'La fotocamera non si avvia: possibile guasto.'; });
+    } };
+  }
+
+  /* tre note in un file audio: suona anche con il silenzioso più spesso dell'audio web */
+  function wav() {
+    var sr = 22050, note = [523.25, 659.25, 783.99], dur = 0.42, n = Math.floor(sr * dur * note.length);
+    var b = new DataView(new ArrayBuffer(44 + n * 2));
+    function s(o, t) { for (var i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); }
+    s(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, 'data'); b.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) {
+      var k = Math.floor(i / (sr * dur)), t = (i % (sr * dur)) / sr, env = Math.min(1, t * 40) * Math.min(1, (dur - t) * 12);
+      b.setInt16(44 + i * 2, Math.sin(2 * Math.PI * note[k] * i / sr) * 0.85 * env * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+
+  /* ---------- schermate ---------- */
+  function inizio() {
+    cur = -1; prog();
+    card.innerHTML = '<p class="lbl">IGroup · Diagnosi</p><h1>Test del telefono</h1>'
+      + '<p>' + TESTS.length + ' prove guidate: touch, colori dello schermo, altoparlante, microfono, fotocamere, sensori di movimento, GPS e bussola. Servono circa 3 minuti.</p>'
+      + '<p>Safari chiederà il permesso per microfono, fotocamera, movimento e posizione: tocca sempre <b>Consenti</b>. Nulla viene registrato o salvato, solo l’esito OK o KO.</p>'
+      + (SID ? '<div class="sent">I risultati arrivano da soli nella diagnosi sul Mac.</div>' : '<div class="sent off">Apri questa pagina dal QR code della diagnosi sul Mac per inviare i risultati.</div>')
+      + '<div class="btns"><button class="btn dark" id="go">Inizia i test</button></div>';
+    $('#go').onclick = function () { vai(0); };
+  }
+  function vai(i) {
+    cur = i; prog();
+    window.scrollTo(0, 0);
+    if (i >= TESTS.length) return riepilogo();
+    TESTS[i].run();
+  }
+  function riepilogo() {
+    var ko = TESTS.filter(function (t) { return esiti[t.id] === 'ko'; });
+    card.innerHTML = '<p class="lbl">Fatto</p><h1>' + (ko.length ? ko.length + (ko.length === 1 ? ' problema' : ' problemi') : 'Tutto ok') + '</h1>'
+      + '<ul class="sum">' + TESTS.map(function (t) { var v = esiti[t.id] || 'na'; return '<li>' + esc(t.nome) + '<span class="stamp s-' + v + '">' + { ok: 'OK', ko: 'KO', na: 'Saltato' }[v] + '</span></li>'; }).join('') + '</ul>'
+      + (SID ? '<div class="sent" id="st">Risultati inviati alla diagnosi sul Mac.</div>' : '')
+      + '<div class="btns"><button class="btn" id="again">Rifai i test</button></div>';
+    $('#again').onclick = function () { esiti = {}; invia(); vai(0); };
+    setTimeout(function () { var st = $('#st'); if (st && lastSendOk === false) { st.className = 'sent off'; st.textContent = 'Invio non riuscito: controlla la connessione. I risultati restano qui sopra.'; } }, 1500);
+  }
+  inizio();
+})();
+</script>
+</body>
+</html>
