@@ -21,6 +21,10 @@
   .top{position:sticky;top:0;z-index:5;background:rgba(251,251,253,.8);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.08);padding-top:env(safe-area-inset-top,0px)}
   .top-in{max-width:1280px;margin:0 auto;height:56px;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
   .top-title{font-size:17px;font-weight:600;letter-spacing:-.02em;margin-right:auto;white-space:nowrap}
+  .back{display:inline-flex;align-items:center;gap:4px;margin-left:-6px;padding:7px 12px 7px 8px;border-radius:980px;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.06);color:var(--blue);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .back svg{width:16px;height:16px}
+  .back:hover{background:#eef4ff}
+  @media (max-width:420px){.top-title{font-size:15px}}
   .lnk{border:0;background:none;color:var(--blue);cursor:pointer;font-size:14px;padding:6px 4px;text-decoration:none;white-space:nowrap}
   .pill{border:0;background:var(--card);border-radius:980px;padding:7px 14px;font-size:13px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);white-space:nowrap}
   .wrap{max-width:1280px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
@@ -79,8 +83,8 @@
 </head>
 <body>
   <header class="top"><div class="top-in">
+    <a class="back" id="back" href="../" aria-label="Torna alla Home"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a>
     <span class="top-title">Pannello di controllo</span>
-    <a class="lnk" href="../">Listino</a>
     <button class="pill" id="reload" type="button">Aggiorna</button>
     <button class="lnk" id="logout" type="button">Esci</button>
   </div></header>
@@ -124,5 +128,41 @@
       <div class="scroll"><table id="t-ord"></table></div>
     </section>
   </main>
+<script>
+/* "Home" riporta alla versione da cui si è arrivati: sito, prova o beta */
+(function () {
+  var area = '';
+  try {
+    var q = new URLSearchParams(location.search).get('da');
+    if (q === 'prova' || q === 'beta' || q === 'sito') area = q;
+    if (!area && document.referrer) {
+      var r = new URL(document.referrer);
+      if (r.origin === location.origin) {
+        var dir = location.pathname.replace(/controllo\/.*$/, '');
+        var rest = r.pathname.indexOf(dir) === 0 ? r.pathname.slice(dir.length) : '';
+        if (!/^controllo\//.test(rest)) area = /^prova\//.test(rest) ? 'prova' : /^beta\//.test(rest) ? 'beta' : 'sito';
+      }
+    }
+    if (area) sessionStorage.setItem('ig_controllo_da', area);
+    else area = sessionStorage.getItem('ig_controllo_da') || 'sito';
+  } catch (e) { area = area || 'sito'; }
+  var home = area === 'prova' ? '../prova/' : area === 'beta' ? '../beta/' : '../';
+  var b = document.getElementById('back');
+  if (b) b.href = home;
+  /* anche nella schermata di accesso: un modo per tornare alla Home */
+  function ritocca() {
+    Array.prototype.forEach.call(document.querySelectorAll('.ig-box a.ig-link[href="../"]'), function (a) { a.setAttribute('href', home); if (a.textContent !== 'Torna alla Home') a.textContent = 'Torna alla Home'; });
+    var box = document.querySelector('.ig-box');
+    if (box && !box.querySelector('a.ig-link')) {
+      var l = document.createElement('a');
+      l.className = 'ig-link ig-home'; l.href = home; l.textContent = '← Torna alla Home';
+      l.style.cssText = 'display:block;text-align:center;text-decoration:none;margin-top:14px';
+      box.appendChild(l);
+    }
+  }
+  new MutationObserver(ritocca).observe(document.documentElement, { childList: true, subtree: true });
+  ritocca();
+})();
+</script>
 </body>
 </html>
