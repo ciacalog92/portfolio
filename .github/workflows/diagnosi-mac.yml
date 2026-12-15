@@ -69,7 +69,21 @@ jobs:
           for i in $(seq 1 15); do kill -0 $PID 2>/dev/null || break; sleep 1; done
           if kill -0 $PID 2>/dev/null; then echo "::warning::Esci via AppleScript non ha chiuso l'app (sul Mac di prova può mancare il permesso)"; kill $PID; sleep 2; fi
           grep -q "finestra chiusa" "$LOG" || echo "(uscita senza passare dalla chiusura della finestra)"
-          codesign --verify --deep --verbose=2 "dist/IGroup Diagnosi.app" || true
+          # come il doppio clic nel Finder: avvio con LaunchServices (open), dalla cartella Applicazioni
+          cp -R "dist/IGroup Diagnosi.app" /Applications/
+          : > "$LOG"
+          plutil -p "/Applications/IGroup Diagnosi.app/Contents/Info.plist"
+          lipo -archs "/Applications/IGroup Diagnosi.app/Contents/MacOS/IGroup Diagnosi" || true
+          spctl --assess --type execute -vv "/Applications/IGroup Diagnosi.app" || true
+          codesign -dv --verbose=2 "/Applications/IGroup Diagnosi.app" 2>&1 | head -12 || true
+          codesign --verify --deep --strict --verbose=2 "/Applications/IGroup Diagnosi.app" || true
+          open "/Applications/IGroup Diagnosi.app" --args --demo --solo-questo-mac || echo "::error::open non riuscito (codice $?)"
+          for i in $(seq 1 40); do grep -q "finestra aperta" "$LOG" && break; sleep 1; done
+          echo "--- registro dopo il doppio clic ---"; cat "$LOG"
+          log show --last 2m --style compact --predicate 'process == "IGroup Diagnosi" OR (eventMessage CONTAINS "IGroup Diagnosi" AND (process == "launchd" OR process == "kernel" OR process == "amfid" OR process == "syspolicyd" OR process == "lsd"))' 2>/dev/null | tail -40 || true
+          osascript -e 'quit app "IGroup Diagnosi"' || pkill -f "IGroup Diagnosi.app" || true
+          sleep 3
+          grep -q "finestra aperta" "$LOG"
           du -sh "dist/IGroup Diagnosi.app"
 
       - name: Crea il file da scaricare (.dmg)
