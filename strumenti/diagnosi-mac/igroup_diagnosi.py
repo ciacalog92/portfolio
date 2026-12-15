@@ -23,7 +23,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.9'
+VERSIONE = '1.10'
 PORTA = 47811
 APP = bool(getattr(sys, 'frozen', False))  # True dentro l'app per Mac (IGroup Diagnosi.app)
 # con un aggiornamento automatico attivo, pagina e codice arrivano dalla cartella dell'aggiornamento
@@ -31,7 +31,7 @@ CARTELLA = os.environ.get('IGROUP_OTA_ATTIVO') or getattr(sys, '_MEIPASS', None)
 VERSIONE_APP = os.environ.get('IGROUP_VERSIONE_APP') or VERSIONE  # versione del DMG installato
 # pagine che possono leggere lo stato del programma (IGroup Staff online)
 ORIGINI = {'https://ciacalog92.github.io', 'null'}
-SOLO_LOCALE = False  # --solo-questo-mac: niente accesso dall'iPad
+SOLO_LOCALE = True  # la diagnosi si usa solo da questo Mac (l'accesso dall'iPad è stato tolto)
 
 
 def _chiave():
@@ -489,6 +489,7 @@ def diagnosi(udid):
         with blocco:
             stato[udid].update(stato='pronto', messaggio='', report=rep, nome=rep['dispositivo'].get('nome'), modello=rep['dispositivo'].get('modello'), aggiornato=time.time())
         log('diagnosi pronta:', rep['dispositivo'].get('modello'), rep['dispositivo'].get('seriale'))
+        ascolta_tasti(udid)
     except Exception as e:  # noqa: BLE001
         nome = type(e).__name__
         if nome == 'PasswordRequiredError':
@@ -548,6 +549,108 @@ def _esegui(u):
                 stato[u]['in_corso'] = False
 
 
+# --------------------------------------------------------------------- tasti premuti (via cavo)
+# Safari sul telefono non vede i tasti volume: li legge il Mac dal registro di sistema dell'iPhone
+# (stesso flusso di Console.app) e dalle notifiche di sistema (blocco schermo, silenzioso).
+# I nomi nei messaggi cambiano tra versioni di iOS: le righe "candidate" finiscono nel registro
+# dell'app (Libreria > Logs > IGroup Diagnosi.log) per poter affinare le regole.
+TASTI_NOTIFICHE = {
+    'com.apple.springboard.lockstate': 'laterale',
+    'com.apple.springboard.lockcomplete': 'laterale',
+    'com.apple.springboard.hasBlankedScreen': 'laterale',
+    'com.apple.springboard.ringerstate': 'silenzioso',
+    'com.apple.springboard.ringerVolumeChanged': 'volume',
+    'com.apple.springboard.volumechanged': 'volume',
+    'com.apple.mediaserverd.volume': 'volume',
+}
+TASTI_REGOLE = [
+    ('vol_su', re.compile(r'volume\W*(up|increment|increase|\+)|increaseVolume|VolumeIncrement|usage[: =]+(0x)?e9\b|\busage[: =]+233\b', re.I)),
+    ('vol_giu', re.compile(r'volume\W*(down|decrement|decrease|-)|decreaseVolume|VolumeDecrement|usage[: =]+(0x)?ea\b|\busage[: =]+234\b', re.I)),
+    ('azione', re.compile(r'action\s*button|SBActionButton|ActionButton', re.I)),
+    ('ctrlcam', re.compile(r'camera\s*(control|capture)?\s*button|capture\s*button|SBCaptureButton', re.I)),
+    ('home', re.compile(r'home\s*button|HomeButton|menu\s*button|SBHomeHardwareButton', re.I)),
+    ('silenzioso', re.compile(r'ringer\s*(switch|state)|RingerSwitch|SBRingerHardwareButton|mute\s*switch', re.I)),
+    ('laterale', re.compile(r'lock\s*button|LockHardwareButton|SBLockHardwareButton|power\s*button|SBSleepWakeHardwareButton', re.I)),
+]
+RE_CANDIDATA = re.compile(r'button|volume|ringer|usagePage|HIDEvent', re.I)
+PROCESSI_TASTI = ('SpringBoard', 'backboardd', 'mediaserverd', 'audiomxd', 'CommCenter', 'locationd')
+
+
+def _tasto(udid, k, fonte):
+    with blocco:
+        s = stato.get(udid)
+        if not s:
+            return
+        t = s.setdefault('tasti', {})
+        nuovo = k not in t
+        t[k] = time.time()
+    if nuovo:
+        log('tasto rilevato:', k, '(' + fonte + ')')
+
+
+async def _ascolta_tasti(udid):
+    from pymobiledevice3.lockdown import create_using_usbmux
+    from pymobiledevice3.services.notification_proxy import NotificationProxyService
+    from pymobiledevice3.services.os_trace import OsTraceService
+    lockdown = await create_using_usbmux(serial=udid)
+    ultimo_volume = [0.0]
+
+    async def notifiche():
+        try:
+            async with NotificationProxyService(lockdown) as np_:
+                for n in TASTI_NOTIFICHE:
+                    await np_.notify_register_dispatch(n)
+                async for ev in np_.receive_notification():
+                    k = TASTI_NOTIFICHE.get(ev.get('Name'))
+                    if k == 'volume':
+                        ultimo_volume[0] = time.time()
+                    elif k:
+                        _tasto(udid, k, ev.get('Name'))
+        except Exception as e:  # noqa: BLE001
+            log('notifiche dei tasti non disponibili:', type(e).__name__, e)
+
+    async def registro():
+        viste = 0
+        try:
+            async for e in OsTraceService(lockdown).syslog():
+                proc = os.path.basename(e.filename or e.image_name or '')
+                msg = e.message or ''
+                if proc not in PROCESSI_TASTI or not RE_CANDIDATA.search(msg):
+                    continue
+                if viste < 300:  # per affinare le regole sui modelli nuovi
+                    viste += 1
+                    log('tasti? [%s] %s' % (proc, msg[:200]))
+                for k, rx in TASTI_REGOLE:
+                    if rx.search(msg):
+                        _tasto(udid, k, proc)
+                        break
+        except Exception as e:  # noqa: BLE001
+            log('registro dei tasti non disponibile:', type(e).__name__, e)
+
+    try:
+        await asyncio.gather(notifiche(), registro())
+    finally:
+        await lockdown.close()
+
+
+def ascolta_tasti(udid):
+    with blocco:
+        s = stato.get(udid)
+        if not s or s.get('ascolto_tasti'):
+            return
+        s['ascolto_tasti'] = True
+    def corri():
+        try:
+            asyncio.run(_ascolta_tasti(udid))
+        except Exception as e:  # noqa: BLE001
+            log('ascolto tasti terminato:', type(e).__name__, e)
+        finally:
+            with blocco:
+                if udid in stato:
+                    stato[udid]['ascolto_tasti'] = False
+    threading.Thread(target=corri, daemon=True).start()
+
+
 # --------------------------------------------------------------------- dati di esempio
 
 def demo():
@@ -578,6 +681,50 @@ def demo():
 
 # --------------------------------------------------------------------- server locale
 
+# --------------------------------------------------------------------- Wi-Fi e Bluetooth via AirDrop
+# Il test sul telefono invia con AirDrop un file "IGroup-Test-<codice>.txt" a questo Mac.
+# AirDrop trova il Mac con il Bluetooth e trasferisce il file con il Wi-Fi: se il file arriva,
+# entrambi funzionano. Il file finisce in Download: lo leggiamo, ci segniamo il codice e lo togliamo.
+AIRDROP = {}  # codice -> ora di arrivo
+RE_AIRDROP = re.compile(r'^IGroup-Test-([0-9a-f]{8})[^/]*\.txt$', re.I)
+
+
+def airdrop_ricevuti():
+    with blocco:
+        return {k: v for k, v in AIRDROP.items() if time.time() - v < 3 * 3600}
+
+
+def controlla_airdrop(cartella):
+    try:
+        nomi = os.listdir(cartella)
+    except OSError:
+        return
+    for n in nomi:
+        m = RE_AIRDROP.match(n)
+        if not m:
+            continue
+        f = os.path.join(cartella, n)
+        try:
+            # il nome basta; nel contenuto c'è lo stesso codice
+            if time.time() - os.path.getmtime(f) > 3 * 3600:
+                continue
+            os.remove(f)
+        except OSError:
+            pass
+        with blocco:
+            nuovo = m.group(1).lower() not in AIRDROP
+            AIRDROP[m.group(1).lower()] = time.time()
+        if nuovo:
+            log('AirDrop ricevuto: Wi-Fi e Bluetooth del telefono funzionano (codice %s)' % m.group(1).lower())
+
+
+def sorveglia_airdrop():
+    cartella = os.path.expanduser('~/Downloads')
+    while True:
+        controlla_airdrop(cartella)
+        time.sleep(1.5)
+
+
 class Pagina(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -593,11 +740,7 @@ class Pagina(BaseHTTPRequestHandler):
         return self.client_address[0] in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
 
     def _autorizzato(self, u):
-        if self._locale():
-            return True
-        import hmac
-        k = self.headers.get('X-Chiave') or (parse_qs(u.query).get('k') or [''])[0]
-        return bool(CHIAVE) and hmac.compare_digest(k.encode(), CHIAVE.encode())
+        return self._locale()
 
     def _json(self, obj, code=200):
         b = json.dumps(obj, ensure_ascii=False, default=str).encode('utf-8')
@@ -636,8 +779,8 @@ class Pagina(BaseHTTPRequestHandler):
             return self._json({'attivo': not SOLO_LOCALE, 'url': base(ip) if ip else None, 'bonjour': base(bj) if bj else None})
         if u.path == '/api/stato':
             with blocco:
-                lista = [{k: s.get(k) for k in ('udid', 'stato', 'messaggio', 'nome', 'modello', 'aggiornato')} for s in stato.values()]
-            return self._json({'programma': 'IGroup Diagnosi', 'versione': VERSIONE, 'app': APP, 'versione_app': VERSIONE_APP, 'aggiornamento_pronto': AGGIORNAMENTO['pronto'], 'dispositivi': lista})
+                lista = [{k: s.get(k) for k in ('udid', 'stato', 'messaggio', 'nome', 'modello', 'aggiornato', 'tasti')} for s in stato.values()]
+            return self._json({'programma': 'IGroup Diagnosi', 'versione': VERSIONE, 'app': APP, 'versione_app': VERSIONE_APP, 'aggiornamento_pronto': AGGIORNAMENTO['pronto'], 'airdrop': airdrop_ricevuti(), 'dispositivi': lista})
         if u.path == '/api/diagnosi':
             udid = (parse_qs(u.query).get('udid') or [''])[0]
             with blocco:
@@ -991,7 +1134,7 @@ def main():
         _autotest()
         return
     global SOLO_LOCALE, CHIAVE
-    SOLO_LOCALE = a.solo_questo_mac
+    SOLO_LOCALE = True
     CHIAVE = _chiave()
     srv = avvia_server()
     if srv is False:
@@ -1013,17 +1156,13 @@ def main():
             _avviso_mac('Il programma è incompleto: scarica di nuovo IGroup Diagnosi dalla pagina Diagnosi di IGroup Staff.')
             sys.exit(1)
         threading.Thread(target=sorveglia, daemon=True).start()
+    threading.Thread(target=sorveglia_airdrop, daemon=True).start()
     if APP:
         threading.Thread(target=ota_sorveglia, daemon=True).start()
     url = 'http://127.0.0.1:%d/' % PORTA
     print('')
     print('  IGroup Diagnosi %s è pronto: %s' % (VERSIONE, url))
     print('  Collega un iPhone o un iPad con il cavo e tocca "Autorizza".')
-    if not SOLO_LOCALE:
-        ip = ip_rete()
-        if ip:
-            print('  Dall\'iPad (stessa rete Wi-Fi): tocca "Usa dall\'iPad" nella pagina e inquadra il QR.')
-            print('  Se il Mac chiede di accettare le connessioni in entrata per Python, tocca "Consenti".')
     print('  Per chiudere il programma: ' + ('chiudi la finestra dell\'app (o Cmd+Q).' if APP else 'pulsante "Chiudi programma" nella pagina o chiudi questa finestra.'))
     print('')
     if APP and not a.no_browser:

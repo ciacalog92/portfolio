@@ -14,8 +14,8 @@ INSTALLAZIONE (una volta sola, niente Terminale)
    Poi Impostazioni di Sistema > Privacy e sicurezza > in fondo "Apri comunque",
    inserisci la password del Mac e conferma "Apri". Serve solo la prima volta.
    L'avviso compare perche l'app non e firmata con un account sviluppatore Apple.
-4. Se il Mac chiede di accettare le connessioni in entrata, premi "Consenti"
-   (serve per usare la diagnosi dall'iPad).
+4. La prima volta che fai il test Wi-Fi e Bluetooth il Mac chiede se l'app puo
+   accedere alla cartella Download: premi "Consenti" (serve per vedere il file AirDrop).
 
 OGNI GIORNO
 1. Apri IGroup Diagnosi (Applicazioni, Launchpad o Dock): si apre la finestra
@@ -31,19 +31,15 @@ L'app si aggiorna da sola: a ogni apertura controlla se c'e una versione nuova,
 la scarica e la usa subito. Non serve scaricare di nuovo il file .dmg.
 Se il programma resta aperto, controlla anche ogni 6 ore: in basso compare
 "aggiornamento pronto", basta chiudere e riaprire.
-   Se usi la diagnosi dall'iPad, lascia l'app aperta sul Mac (puoi ridurla nel Dock).
 
-AGGIORNARE
-Scarica la versione nuova dalla pagina Diagnosi di IGroup Staff e trascinala in
-Applicazioni scegliendo "Sostituisci". La pagina avvisa quando ce n'e una nuova.
-
-USARLO DALL'IPAD
-1. Mac e iPad sulla stessa rete Wi-Fi del negozio.
-2. Nella pagina sul Mac tocca "Usa dall'iPad" e inquadra il QR con l'iPad.
-3. Sull'iPad: Condividi > Aggiungi alla schermata Home, cosi la ritrovi sempre.
-4. Colleghi gli iPhone al Mac (il Mac puo restare chiuso in un angolo, ma acceso)
-   e la diagnosi compare sull'iPad. Rileggi, test manuali e PDF funzionano uguale.
-- Il link contiene una chiave segreta: senza, nessuno sulla rete vede i dati.
+TEST SUL TELEFONO (QR)
+- Altoparlanti: inferiore e capsula superiore si provano uno alla volta.
+- Microfoni: inferiore dal vivo, superiore e posteriore registrando 4 secondi
+  con la fotocamera frontale e con quella posteriore.
+- Wi-Fi e Bluetooth: il telefono manda un piccolo file con AirDrop al Mac.
+  Sul Mac: Centro di Controllo > AirDrop > "Tutti per 10 minuti".
+- Connettore di ricarica e tasti: li rileva il Mac via cavo, il telefono deve
+  restare collegato durante i test.
 
 SE QUALCOSA NON VA
 Il registro dell'app e in: Libreria > Logs > IGroup Diagnosi.log

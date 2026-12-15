@@ -84,6 +84,13 @@
   .meter{position:relative;overflow:visible}
   .meter .soglia{position:absolute;top:-6px;bottom:-6px;width:3px;border-radius:2px;background:var(--ink)}
   .meter i.sopra{background:var(--done)}.meter i.sotto{background:#9AA7B1}
+  .rw .rb button:disabled{opacity:.35}
+  .rw.auto .rb button:disabled{opacity:1}
+  .rw.auto b::after{content:" · rilevato";color:var(--done);font-size:13px}
+  .rw .att{grid-column:1 / -1;font-size:13.5px;font-weight:700;color:var(--ink-2)}
+  .rw.auto .att{color:var(--done)}
+  .dove{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .dove .btn{padding:12px 8px;font-size:15px}
   .mstat{font-size:14.5px;font-weight:600;color:var(--ink-2);text-align:center;font-variant-numeric:tabular-nums}
   .lens{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
   .lens button{border:2px solid var(--mat-line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:700}
@@ -166,6 +173,21 @@
     }, 150);
   }
 
+  /* rilevamenti fatti dal Mac collegato via cavo (AirDrop, connettore, tasti) */
+  function ascoltaMac(cb) {
+    if (!SID) return function () {};
+    var fermo = false, t = null;
+    (function giro() {
+      if (fermo) return;
+      fetch(SB + '?select=mac&id=eq.' + SID, { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY }, cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (rows) { if (!fermo && rows && rows[0]) cb(rows[0].mac || {}); })
+        .catch(function () {})
+        .then(function () { if (!fermo) t = setTimeout(giro, 1500); });
+    })();
+    return function () { fermo = true; clearTimeout(t); };
+  }
+
   function prog() {
     document.getElementById('prog').innerHTML = TESTS.map(function (t, i) { return '<i class="' + (esiti[t.id] || (i === cur ? 'cur' : '')) + '"></i>'; }).join('');
     document.getElementById('step-l').textContent = cur >= 0 && cur < TESTS.length ? 'Test ' + (cur + 1) + ' di ' + TESTS.length : 'IGroup · Test';
@@ -200,17 +222,18 @@
   }
 
   /* ---------- prove con più righe: tasti, ricarica ---------- */
-  function righe(id, titolo, lbl, testo, voci, calcola) {
-    var val = {}, armata = null, nascosto = 0;
+  function righe(id, titolo, lbl, testo, voci, calcola, dalMac) {
+    var val = {}, armata = null, nascosto = 0, stopMac = function () {};
     card.innerHTML = '<p class="lbl">' + lbl + '</p><h2>' + titolo + '</h2><p>' + testo + '</p>'
       + '<div class="rows">' + voci.map(function (v) {
           return '<div class="rw" data-k="' + v.k + '"><div><b>' + esc(v.nome) + '</b><small>' + v.aiuto + '</small></div>'
-            + '<div class="rb">' + [['ok', 'Sì'], ['ko', 'No'], ['na', '—']].map(function (o) { return '<button type="button" data-k="' + v.k + '" data-v="' + o[0] + '" aria-pressed="false" aria-label="' + esc(v.nome) + ': ' + o[1] + '">' + o[1] + '</button>'; }).join('') + '</div>'
-            + (v.auto ? '<button type="button" class="prova" data-p="' + v.k + '">' + v.auto + '</button>' : '') + '</div>';
+            + '<div class="rb">' + [['ok', 'Sì'], ['ko', 'No'], ['na', '—']].map(function (o) { return '<button type="button" data-k="' + v.k + '" data-v="' + o[0] + '" aria-pressed="false" aria-label="' + esc(v.nome) + ': ' + o[1] + '"' + (v.solo && o[0] === 'ok' ? ' disabled' : '') + '>' + o[1] + '</button>'; }).join('') + '</div>'
+            + (v.auto ? '<button type="button" class="prova" data-p="' + v.k + '">' + v.auto + '</button>' : '')
+            + (v.mac ? '<div class="att" data-a="' + v.k + '">' + (SID ? v.mac : 'Apri i test dal QR sul Mac per il rilevamento automatico.') + '</div>' : '') + '</div>';
         }).join('') + '</div>'
       + '<div class="btns"><button class="btn dark" id="avanti">Continua</button></div>';
-    function segna(k, v) {
-      val[k] = val[k] === v ? '' : v;
+    function segna(k, v, forza) {
+      val[k] = val[k] === v && !forza ? '' : v;
       card.querySelectorAll('.rb button[data-k="' + k + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-v') === val[k])); });
     }
     function vis() {
@@ -221,7 +244,17 @@
       }
     }
     document.addEventListener('visibilitychange', vis);
-    cleanup = function () { document.removeEventListener('visibilitychange', vis); };
+    if (dalMac) stopMac = ascoltaMac(function (mac) {
+      var r = dalMac(mac) || {};
+      Object.keys(r).forEach(function (k) {
+        if (!r[k] || val[k] === r[k]) return;
+        segna(k, r[k], true);
+        var row = card.querySelector('.rw[data-k="' + k + '"]'), a = card.querySelector('[data-a="' + k + '"]');
+        if (r[k] === 'ok') { if (row) row.classList.add('auto'); if (a) a.textContent = 'Rilevato dal Mac ✓'; }
+        else if (a) a.textContent = 'Il Mac non lo rileva';
+      });
+    });
+    cleanup = function () { document.removeEventListener('visibilitychange', vis); stopMac(); };
     card.querySelector('.rows').addEventListener('click', function (e) {
       var b = e.target.closest('.rb button'); if (b) return segna(b.getAttribute('data-k'), b.getAttribute('data-v'));
       var p = e.target.closest('.prova');
@@ -316,7 +349,7 @@
         if (ok && !fatto) { fatto = true; setTimeout(function () { fine('pencil', 'ok'); }, 700); }
       });
     } },
-    { id: 'altoparlante', nome: IPAD ? 'Altoparlanti' : 'Altoparlante', run: function () {
+    IPAD ? { id: 'altoparlante', nome: IPAD ? 'Altoparlanti' : 'Altoparlante', run: function () {
       card.innerHTML = IPAD
         ? '<p class="lbl">Audio</p><h2>Altoparlanti</h2><p>Gira l’iPad in orizzontale, alza il volume e prova i due lati: le note devono uscire solo dal lato scelto.</p><div class="grow">' + icon('sound')
           + '<div class="btns" style="grid-template-columns:1fr 1fr 1fr;width:100%;padding:0"><button class="btn" data-ch="l">Sinistra</button><button class="btn dark" data-ch="b">Tutti</button><button class="btn" data-ch="r">Destra</button></div></div>'
@@ -333,14 +366,19 @@
         };
       });
       cleanup = function () { if (audio) audio.pause(); };
-    } },
-    { id: 'microfono', nome: 'Microfono', run: function () {
+    } }
+      : null,
+    !IPAD && altTest('altoparlante', 'Altoparlante inferiore', 'basso'),
+    !IPAD && altTest('capsula', 'Capsula superiore', 'alto'),
+    { id: 'mic_inf', nome: 'Microfono inferiore', run: function () {
       // soglia fissa misurata senza il controllo automatico del guadagno: uguale su tutti gli iPhone
       var MIN = -70, MAX = -10, SOGLIA = -38, SERVE = 1.2, LIMITE = 15;
       var pos = function (db) { return Math.max(0, Math.min(100, (db - MIN) / (MAX - MIN) * 100)); };
-      card.innerHTML = '<p class="lbl">Audio</p><h2>Microfono</h2><p>Premi “Inizia”, consenti il microfono, poi parla a voce normale a una spanna dal telefono. Il test passa quando la voce resta <b>sopra la linea</b> per ' + String(SERVE).replace('.', ',') + ' secondi.</p>'
+      card.innerHTML = '<p class="lbl">Audio</p><h2>Microfono inferiore</h2><p>Premi “Inizia”, consenti il microfono, poi parla a voce normale verso il <b>bordo inferiore</b>, a una spanna dal telefono. Il test passa quando la voce resta <b>sopra la linea</b> per ' + String(SERVE).replace('.', ',') + ' secondi.</p>'
         + '<div class="grow">' + icon('mic') + '<div class="meter"><i id="lv" class="sotto"></i><span class="soglia" style="left:' + pos(SOGLIA) + '%"></span></div><div class="mstat" id="ms">Livello: —</div><div id="me" hidden class="err"></div></div>'
-        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" data-r="ko">Nessun segnale</button><button class="btn ghost" data-r="na">Salta questo test</button>';
+        + '<div class="btns"><button class="btn dark" id="go">Inizia</button></div><button class="btn ghost" id="mko">Nessun segnale</button><button class="btn ghost" id="mna">Salta questo test</button>';
+      $('#mko').onclick = function () { fine('mic_inf', 'ko', micTot('mic_inf', 'ko')); };
+      $('#mna').onclick = function () { fine('mic_inf', 'na', micTot('mic_inf', 'na')); };
       var stream = null, ctx = null, raf = 0;
       cleanup = function () { cancelAnimationFrame(raf); stopStream(stream); if (ctx) ctx.close(); };
       $('#go').onclick = function () {
@@ -361,7 +399,7 @@
             lv.style.width = pos(liscio) + '%'; lv.className = db >= SOGLIA ? 'sopra' : 'sotto';
             if (db >= SOGLIA) sopra += dt;
             ms.textContent = 'Sopra la linea: ' + Math.min(SERVE, sopra).toFixed(1).replace('.', ',') + ' di ' + String(SERVE).replace('.', ',') + ' s';
-            if (sopra >= SERVE) { lv.style.width = '100%'; setTimeout(function () { fine('microfono', 'ok'); }, 300); return; }
+            if (sopra >= SERVE) { lv.style.width = '100%'; setTimeout(function () { fine('mic_inf', 'ok', micTot('mic_inf', 'ok')); }, 300); return; }
             if ((now - t0) / 1000 > LIMITE && $('#me').hidden) {
               var m = $('#me'); m.hidden = false;
               m.textContent = picco < SOGLIA - 15 ? 'Il microfono non sente quasi niente: probabile guasto o griglia ostruita.' : 'Segnale debole: il microfono sente, ma non abbastanza forte. Controlla la griglia in basso, poi riprova o segna KO.';
@@ -371,6 +409,9 @@
         }).catch(function (e) { var m = $('#me'); m.hidden = false; m.textContent = 'Microfono non disponibile: ' + (e && e.name === 'NotAllowedError' ? 'permesso negato. Riprova e tocca “Consenti”.' : 'nessun segnale dal microfono.'); g.disabled = false; g.textContent = 'Riprova'; });
       };
     } },
+    !IPAD && micVideo('mic_sup', 'Microfono superiore', 'user', 'Si apre la fotocamera <b>frontale</b>: registra 4 secondi parlando a voce normale verso la <b>parte alta</b> dello schermo, poi tocca “Usa video”.'),
+    !IPAD && micVideo('mic_post', 'Microfono posteriore', 'environment', 'Si apre la fotocamera <b>posteriore</b>: registra 4 secondi parlando verso il <b>retro</b>, vicino alle fotocamere, poi tocca “Usa video”.'),
+    SID && { id: 'airdrop', nome: 'Wi‑Fi e Bluetooth', run: airdropTest },
     camTest('cam_post', 'Fotocamera posteriore', 'environment'),
     camTest('cam_ant', 'Fotocamera anteriore', 'user'),
     CAP.flash !== false && { id: 'flash', nome: 'Flash', run: function () {
@@ -397,14 +438,14 @@
     } },
     { id: 'tasti', nome: 'Tasti e sblocco', run: function () {
       var v = [
-        { k: 'vol_su', nome: 'Volume +', aiuto: 'Premi il tasto volume su: compare la barra del volume?' },
-        { k: 'vol_giu', nome: 'Volume −', aiuto: 'Premi il tasto volume giù: la barra scende?' },
+        { k: 'vol_su', nome: 'Volume +', aiuto: 'Premi il tasto volume su: compare la barra del volume?', mac: 'In attesa: premi Volume +…' },
+        { k: 'vol_giu', nome: 'Volume −', aiuto: 'Premi il tasto volume giù: la barra scende?', mac: 'In attesa: premi Volume −…' },
         IPAD ? { k: 'laterale', nome: 'Tasto superiore', aiuto: 'Tocca “Prova”, premi una volta il tasto in alto (lo schermo si spegne), poi sblocca e torna qui.', auto: 'Prova il tasto superiore' }
              : { k: 'laterale', nome: 'Tasto laterale', aiuto: 'Tocca “Prova”, premi una volta il tasto laterale (lo schermo si spegne), poi sblocca e torna qui.', auto: 'Prova il tasto laterale' }
       ];
       if (serve(CAP.home)) v.push({ k: 'home', nome: 'Tasto Home', aiuto: 'Tocca “Prova”, premi il tasto Home (torni alla schermata Home), poi riapri Safari.', auto: 'Prova il tasto Home' });
-      if (CAP.azione) v.push({ k: 'azione', nome: 'Tasto Azione', aiuto: 'Premi e tieni premuto il tasto Azione: esegue la sua funzione (di solito Silenzioso)?' });
-      if (serve(CAP.silenzioso)) v.push({ k: 'silenzioso', nome: 'Interruttore silenzioso', aiuto: 'Sposta l’interruttore sul lato: in alto compare “Silenzioso” e poi “Suoneria”?' });
+      if (CAP.azione) v.push({ k: 'azione', nome: 'Tasto Azione', aiuto: 'Premi e tieni premuto il tasto Azione: esegue la sua funzione (di solito Silenzioso)?', mac: 'In attesa: tieni premuto il tasto Azione…' });
+      if (serve(CAP.silenzioso)) v.push({ k: 'silenzioso', nome: 'Interruttore silenzioso', aiuto: 'Sposta l’interruttore sul lato: in alto compare “Silenzioso” e poi “Suoneria”?', mac: 'In attesa: sposta l’interruttore…' });
       if (serve(CAP.ctrlcam)) v.push({ k: 'ctrlcam', nome: 'Controllo fotocamera', aiuto: 'Tocca “Prova”, premi il tasto in basso sul lato destro: si apre la Fotocamera. Poi torna qui.', auto: 'Prova Controllo fotocamera' });
       v.push(CAP.faceid === true
         ? { k: 'bio', nome: 'Face ID', aiuto: 'Blocca ' + (IPAD ? 'l’iPad' : 'il telefono') + ' e sbloccalo con il viso: funziona al primo colpo?' + (IPAD ? ' Va bene sia in verticale sia in orizzontale.' : '') }
@@ -412,7 +453,10 @@
           ? { k: 'bio', nome: 'Touch ID', aiuto: 'Blocca ' + (IPAD ? 'l’iPad' : 'il telefono') + ' e sbloccalo con l’impronta' + (IPAD && !CAP.home ? ' sul tasto in alto' : '') + ': funziona al primo colpo?' }
           : { k: 'bio', nome: 'Face ID o Touch ID', aiuto: 'Blocca il dispositivo e sbloccalo con il viso o l’impronta: funziona al primo colpo?' });
       righe('tasti', 'Tasti e sblocco', 'Tasti', 'Prova ogni tasto e segna Sì o No. Dove c’è “Prova”, il test si accorge da solo che il tasto ha funzionato.', v, function (val) {
-        return { tasti_volume: unisci([val.vol_su, val.vol_giu]), tasto_laterale: val.laterale || '', altri_tasti: unisci([val.home, val.azione, val.silenzioso, val.ctrlcam]), biometria: val.bio || '' };
+        return { tasti_volume: val.vol_su && val.vol_giu ? unisci([val.vol_su, val.vol_giu]) : (val.vol_su === 'ko' || val.vol_giu === 'ko' ? 'ko' : ''), tasto_laterale: val.laterale || '', altri_tasti: unisci([val.home, val.azione, val.silenzioso, val.ctrlcam]), biometria: val.bio || '' };
+      }, function (mac) {
+        // il Mac legge i tasti dal registro di sistema dell'iPhone via cavo
+        var r = {}; Object.keys(mac.tasti || {}).forEach(function (k) { r[k] = 'ok'; }); return r;
       });
     } },
     { id: 'movimento', nome: 'Sensori di movimento', run: function () {
@@ -460,12 +504,12 @@
       };
     } },
     { id: 'carica', nome: 'Ricarica', run: function () {
-      var v = [{ k: 'cavo', nome: 'Ricarica via cavo', aiuto: 'Scollega e ricollega il cavo (anche quello del Mac): ' + (IPAD ? 'compare il fulmine sulla batteria in alto a destra?' : 'senti il suono e compare il fulmine sulla batteria?') }];
+      var v = [{ k: 'cavo', nome: 'Connettore di ricarica', aiuto: 'Lascia ' + (IPAD ? 'l’iPad' : 'il telefono') + ' collegato al Mac con il cavo: il Mac controlla da solo dati e alimentazione dal connettore.', mac: 'In attesa del Mac…', solo: true }];
       if (serve(CAP.wireless)) v.push({ k: 'wireless', nome: 'Ricarica wireless', aiuto: 'Scollega il cavo e appoggia il telefono su un caricatore wireless Qi: parte la ricarica entro qualche secondo?' });
       if (serve(CAP.magsafe)) v.push({ k: 'magsafe', nome: 'MagSafe', aiuto: 'Avvicina un caricatore MagSafe: si aggancia con i magneti e compare il cerchio animato?' });
-      righe('carica', 'Ricarica', 'Alimentazione', (v.length > 1 ? 'Segna Sì o No per ogni tipo di ricarica. Se non hai il caricatore a portata di mano, tocca “—”.' : 'Prova la porta di ricarica con un cavo che sai funzionante.'), v, function (val) {
+      righe('carica', 'Ricarica', 'Alimentazione', (v.length > 1 ? 'Segna Sì o No per ogni tipo di ricarica. Se non hai il caricatore a portata di mano, tocca “—”.' : 'Il connettore passa solo quando il Mac lo rileva.'), v, function (val) {
         return IPAD ? { ricarica: val.cavo || '' } : { ricarica: val.cavo || '', wireless: unisci([val.wireless, val.magsafe]) };
-      });
+      }, function (mac) { return mac.connettore ? { cavo: mac.connettore } : {}; });
     } }
   ].filter(Boolean);
 
@@ -506,6 +550,135 @@
     } };
   }
 
+  /* ---------- altoparlanti: inferiore e capsula superiore, uno alla volta ----------
+     sugli iPhone con audio stereo un canale esce dalla capsula in alto e l'altro dall'altoparlante in basso.
+     Quale canale va dove lo chiediamo a chi prova: se esce dall'altra parte, i canali si invertono. */
+  var CANALE = { alto: 'l', basso: 'r' };
+  function altTest(id, nome, dove) {
+    return { id: id, nome: nome, run: function () {
+      var audio = null, url = {}, giro = 0;
+      function suona() { if (audio) audio.pause(); var ch = CANALE[dove]; audio = new Audio(url[ch] || (url[ch] = wav(ch))); audio.play().catch(function () {}); }
+      card.innerHTML = '<p class="lbl">Audio</p><h2>' + nome + '</h2><p>Togli il silenzioso, alza il volume e tieni il telefono in verticale. Premi “Riproduci”: le tre note devono uscire <b>solo ' + (dove === 'alto' ? 'dalla capsula in alto' : 'dall’altoparlante in basso') + '</b>.</p>'
+        + '<div class="grow">' + icon('sound') + '<button class="btn dark" id="play" style="width:100%">Riproduci</button><div id="am" class="mstat"></div></div>'
+        + '<p style="text-align:center;margin:0">Da dove escono le note?</p>'
+        + '<div class="dove"><button class="btn" data-d="alto">Solo in alto</button><button class="btn" data-d="basso">Solo in basso</button><button class="btn" data-d="entrambi">Da tutti e due</button><button class="btn ko" data-d="niente">Non sento niente</button></div>'
+        + '<button class="btn ghost" id="ana">Salta questo test</button>';
+      $('#play').onclick = suona;
+      $('#ana').onclick = function () { fine(id, 'na'); };
+      card.querySelector('.dove').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-d]'); if (!b) return;
+        var d = b.getAttribute('data-d');
+        if (d === dove) return fine(id, 'ok');
+        if (d === 'niente') return fine(id, 'ko');
+        // da tutti e due: telefono senza audio stereo, la capsula non si può provare con la musica
+        if (d === 'entrambi') return fine(id, dove === 'basso' ? 'ok' : 'na');
+        // è uscito dall'altra parte: inverto i canali e riprovo una volta
+        if (giro++ === 0) { CANALE = { alto: CANALE.basso, basso: CANALE.alto }; $('#am').textContent = 'Ok, ho invertito: premi di nuovo “Riproduci”.'; return; }
+        fine(id, 'ko');
+      });
+      cleanup = function () { if (audio) audio.pause(); };
+    } };
+  }
+
+  /* ---------- microfoni: il totale "microfono" va nella riga Microfoni del Mac ---------- */
+  function micTot(id, v) {
+    return { microfono: unisci(['mic_inf', 'mic_sup', 'mic_post'].map(function (k) { return k === id ? v : esiti[k]; })) };
+  }
+  // Safari usa sempre lo stesso microfono: per quello in alto e quello dietro si registra un video con la
+  // fotocamera di iOS, che usa il microfono vicino alla fotocamera scelta, poi si misura l'audio del video.
+  function micVideo(id, nome, facing, testo) {
+    var SOGLIA = -38, SERVE = 1.0;
+    return { id: id, nome: nome, run: function () {
+      card.innerHTML = '<p class="lbl">Audio</p><h2>' + nome + '</h2><p>' + testo + ' Il test passa quando la voce si sente forte per almeno 1 secondo.</p>'
+        + '<div class="grow">' + icon('mic') + '<label class="btn dark" style="width:100%;text-align:center;display:block">Registra<input type="file" accept="video/*" capture="' + facing + '" id="rv" hidden></label>'
+        + '<div class="mstat" id="ms"></div><div id="me" hidden class="err"></div><button class="btn" id="an" hidden style="width:100%">Analizza la registrazione</button></div>'
+        + '<button class="btn ghost" id="mko">Nessun segnale</button><button class="btn ghost" id="mna">Salta questo test</button>';
+      $('#mko').onclick = function () { fine(id, 'ko', micTot(id, 'ko')); };
+      $('#mna').onclick = function () { fine(id, 'na', micTot(id, 'na')); };
+      var file = null, el = null, ctx = null;
+      cleanup = function () { if (el) { el.pause(); URL.revokeObjectURL(el.src); } if (ctx) ctx.close(); };
+      function esito(sec, picco) {
+        var ms = $('#ms'); if (!ms) return;
+        ms.textContent = 'Voce sopra la soglia: ' + sec.toFixed(1).replace('.', ',') + ' s · picco ' + Math.round(picco) + ' dB';
+        if (sec >= SERVE) { setTimeout(function () { fine(id, 'ok', micTot(id, 'ok')); }, 600); return; }
+        var m = $('#me'); m.hidden = false;
+        m.textContent = picco < SOGLIA - 15 ? 'Il microfono non ha registrato quasi niente: probabile guasto o foro ostruito.' : 'Voce troppo debole: registra di nuovo parlando più vicino, oppure segna “Nessun segnale”.';
+      }
+      // livello in finestre da 50 ms, sul canale più forte
+      function misura(chs, sr) {
+        var w = Math.floor(sr * 0.05), sopra = 0, picco = -120;
+        for (var i = 0; i + w <= chs[0].length; i += w) {
+          var best = -120;
+          chs.forEach(function (c) { var r = 0; for (var j = i; j < i + w; j++) r += c[j] * c[j]; r = Math.sqrt(r / w); var db = r > 0 ? 20 * Math.log10(r) : -120; if (db > best) best = db; });
+          if (best > picco) picco = best;
+          if (best >= SOGLIA) sopra += 0.05;
+        }
+        esito(sopra, picco);
+      }
+      function perElemento() {
+        // ripiego: il video si riproduce in silenzio e si misura dal vivo
+        var b = $('#an'); if (!b) return; b.hidden = false; $('#ms').textContent = 'Tocca “Analizza la registrazione”.';
+        b.onclick = function () {
+          b.disabled = true; b.textContent = 'Analizzo…';
+          if (el) { el.pause(); URL.revokeObjectURL(el.src); } if (ctx) ctx.close();
+          el = document.createElement('video'); el.playsInline = true; el.src = URL.createObjectURL(file);
+          ctx = new (window.AudioContext || window.webkitAudioContext)();
+          var an = ctx.createAnalyser(); an.fftSize = 2048; var g = ctx.createGain(); g.gain.value = 0;
+          ctx.createMediaElementSource(el).connect(an); an.connect(g); g.connect(ctx.destination);
+          var buf = new Float32Array(an.fftSize), sopra = 0, picco = -120, prima = 0;
+          el.onended = function () { esito(sopra, picco); b.disabled = false; b.textContent = 'Analizza di nuovo'; };
+          el.play().then(function () {
+            (function loop() {
+              if (el.ended || el.paused) return;
+              an.getFloatTimeDomainData(buf); var r = 0; for (var i = 0; i < buf.length; i++) r += buf[i] * buf[i]; r = Math.sqrt(r / buf.length);
+              var db = r > 0 ? 20 * Math.log10(r) : -120, t = el.currentTime;
+              if (db > picco) picco = db;
+              if (db >= SOGLIA) sopra += Math.max(0, t - prima);
+              prima = t;
+              requestAnimationFrame(loop);
+            })();
+          }).catch(function () { var m = $('#me'); m.hidden = false; m.textContent = 'Non riesco a leggere la registrazione: riprova o segna “Nessun segnale”.'; b.disabled = false; });
+        };
+      }
+      $('#rv').onchange = function () {
+        file = this.files && this.files[0]; if (!file) return;
+        $('#me').hidden = true; $('#ms').textContent = 'Leggo l’audio…';
+        file.arrayBuffer().then(function (ab) {
+          var c = new (window.AudioContext || window.webkitAudioContext)();
+          return new Promise(function (ok, ko) { c.decodeAudioData(ab, ok, ko); }).then(function (au) {
+            var chs = []; for (var i = 0; i < au.numberOfChannels; i++) chs.push(au.getChannelData(i));
+            c.close(); misura(chs, au.sampleRate);
+          }, function (e) { c.close(); throw e; });
+        }).catch(perElemento);
+      };
+    } };
+  }
+
+  /* ---------- Wi-Fi e Bluetooth: AirDrop di un piccolo file verso il Mac ----------
+     AirDrop trova il Mac con il Bluetooth e manda il file con il Wi-Fi: se arriva, funzionano tutti e due. */
+  function airdropTest() {
+    var cod = SID.slice(0, 8), stop = function () {};
+    card.innerHTML = '<p class="lbl">Connessioni</p><h2>Wi‑Fi e Bluetooth</h2>'
+      + '<p>1. Sul Mac apri il Centro di Controllo &gt; AirDrop &gt; <b>Tutti per 10 minuti</b>.<br>2. Sul telefono lascia attivi Wi‑Fi e Bluetooth.<br>3. Tocca “Invia con AirDrop”, scegli AirDrop e poi il Mac del negozio. Se il Mac lo chiede, accetta.</p>'
+      + '<div class="grow"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="18.5" r="1"/></svg></div>'
+      + '<button class="btn dark" id="ad" style="width:100%">Invia con AirDrop</button><div class="mstat" id="as">In attesa del file sul Mac…</div><div id="ae" hidden class="err"></div></div>'
+      + '<button class="btn ghost" id="ako">Non trova il Mac / non si invia</button><button class="btn ghost" id="ana">Salta questo test</button>';
+    $('#ako').onclick = function () { fine('airdrop', 'ko', { wifi: 'ko', bluetooth: 'ko' }); };
+    $('#ana').onclick = function () { fine('airdrop', 'na'); };
+    $('#ad').onclick = function () {
+      var f = new File(['IGroup Diagnosi - test Wi-Fi e Bluetooth\ncodice ' + cod + '\n'], 'IGroup-Test-' + cod + '.txt', { type: 'text/plain' });
+      if (!navigator.canShare || !navigator.canShare({ files: [f] })) { var m = $('#ae'); m.hidden = false; m.textContent = 'Questo Safari non permette di condividere file: aggiorna iOS o salta il test.'; return; }
+      navigator.share({ files: [f] }).catch(function () {});
+    };
+    stop = ascoltaMac(function (mac) {
+      if (!mac.airdrop) return;
+      stop();
+      var s = $('#as'); if (s) { s.textContent = 'File arrivato sul Mac: Wi‑Fi e Bluetooth funzionano ✓'; s.style.color = 'var(--done)'; }
+      setTimeout(function () { fine('airdrop', 'ok', { wifi: 'ok', bluetooth: 'ok' }); }, 900);
+    });
+    cleanup = function () { stop(); };
+  }
+
   /* tre note in un file audio */
   function wav(ch) {
     var sr = 22050, note = [523.25, 659.25, 783.99], dur = 0.42, n = Math.floor(sr * dur * note.length);
@@ -527,11 +700,11 @@
     cur = -1; prog();
     card.innerHTML = '<p class="lbl">IGroup · Diagnosi</p><h1>' + (IPAD ? 'Test dell’iPad' : 'Test del telefono') + '</h1>'
       + (MODELLO ? '<span class="mod">' + esc(MODELLO) + '</span>' : '')
-      + '<p>' + TESTS.length + ' prove guidate: schermo' + (IPAD ? ', Apple Pencil' : '') + ', audio, fotocamere' + (CAP.flash !== false ? ' e flash' : '') + ', tasti e sblocco, sensori, posizione e ricarica. Servono circa 5 minuti.</p>'
+      + '<p>' + TESTS.length + ' prove guidate: schermo' + (IPAD ? ', Apple Pencil' : '') + ', altoparlanti e microfoni uno per uno, fotocamere' + (CAP.flash !== false ? ' e flash' : '') + ', tasti, Wi‑Fi e Bluetooth, sensori, posizione e connettore. Servono circa 5 minuti.</p>'
       + '<p>Safari chiederà il permesso per microfono, fotocamera, movimento e posizione: tocca sempre <b>Consenti</b>. Nulla viene registrato o salvato, solo l’esito OK o KO.</p>'
       + (SID ? '<div class="sent">I risultati arrivano da soli nella diagnosi sul Mac.</div>' : '<div class="sent off">Apri questa pagina dal QR code della diagnosi sul Mac per inviare i risultati.</div>')
       + '<div class="btns"><button class="btn dark" id="go">Inizia i test</button></div>';
-    $('#go').onclick = function () { vai(0); };
+    $('#go').onclick = function () { invia(); vai(0); };
   }
   function vai(i) {
     cur = i; prog();

@@ -41,13 +41,6 @@
   .live{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;font-stretch:85%;background:var(--paper);border-radius:999px;padding:5px 11px 5px 9px}
   .live::before{content:"";width:9px;height:9px;border-radius:50%;background:#9AA7B1}
   .ver{font-size:13px;color:var(--ink-2);font-stretch:85%}
-  .ipadbox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px 24px;align-items:center;background:var(--paper);border-radius:14px;padding:18px;margin:0 0 16px}
-  .ipadbox .qr{width:170px;height:170px;background:#fff;border:2px solid var(--mat);border-radius:12px;padding:8px}
-  .ipadbox .qr svg{width:100%;height:100%;display:block}
-  .ipadbox h3{margin:0 0 6px}
-  .ipadbox p{margin:0 0 8px;font-size:14.5px;line-height:1.5;color:var(--ink-2)}
-  .ipadbox code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--mat);border-radius:6px;padding:3px 6px;word-break:break-all}
-  @media (max-width:600px){.ipadbox{grid-template-columns:1fr}.ipadbox .qr{margin:0 auto}}
   .update{background:var(--tape);color:var(--ink);border-radius:14px;padding:14px 18px;margin:0 0 16px;font-size:15px;font-weight:600;line-height:1.45}
   .update a{color:var(--ink)}
   .live.on::before{background:var(--done);box-shadow:0 0 0 3px rgba(30,138,87,.2)}
@@ -208,7 +201,7 @@
   <main class="wrap">
     <div class="top">
       <div>
-        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span><button type="button" class="btn noprint" id="ipadbtn" hidden style="padding:6px 12px;font-size:13px">Usa dall’iPad</button><button type="button" class="btn noprint" id="quitbtn" hidden style="padding:6px 12px;font-size:13px">Chiudi programma</button></p>
+        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span><button type="button" class="btn noprint" id="quitbtn" hidden style="padding:6px 12px;font-size:13px">Chiudi programma</button></p>
         <h1>Diagnosi dispositivo</h1>
       </div>
       <div class="actions" id="topActions" hidden>
@@ -218,7 +211,6 @@
       </div>
     </div>
 
-    <div class="ipadbox noprint" id="ipadbox" hidden></div>
     <p class="update" id="upd" hidden>Questo Mac usa una versione vecchia di IGroup Diagnosi. Scarica l’app nuova dalla pagina Diagnosi di IGroup Staff, trascinala in Applicazioni sostituendo la vecchia e riaprila.</p>
     <div class="tabs" id="tabs" hidden></div>
 
@@ -231,7 +223,7 @@
           <p class="sub">Il browser non può leggere un iPhone collegato via cavo: lo fa un piccolo programma che si installa una volta sola sul Mac del negozio.</p>
           <ol class="steps">
             <li><div><b>Scarica l’app e installala</b><span>Apri il file scaricato e trascina <b style="display:inline">IGroup Diagnosi</b> nella cartella Applicazioni. Non serve il Terminale e non serve installare altro.</span></div></li>
-            <li><div><b>Apri IGroup Diagnosi da Applicazioni</b><span>La prima volta il Mac dice che non può verificare l’app: premi <b style="display:inline">Fine</b> (non “Sposta nel cestino”), poi Impostazioni di Sistema &gt; Privacy e sicurezza &gt; in fondo <b style="display:inline">“Apri comunque”</b> e conferma. Se chiede di accettare le connessioni in entrata, premi <b style="display:inline">Consenti</b> (serve per l’iPad).</span></div></li>
+            <li><div><b>Apri IGroup Diagnosi da Applicazioni</b><span>La prima volta il Mac dice che non può verificare l’app: premi <b style="display:inline">Fine</b> (non “Sposta nel cestino”), poi Impostazioni di Sistema &gt; Privacy e sicurezza &gt; in fondo <b style="display:inline">“Apri comunque”</b> e conferma.</span></div></li>
             <li><div><b>Collega il dispositivo e tocca “Autorizza”</b><span>Si apre la finestra di IGroup Diagnosi, senza browser. Le volte dopo basta aprire l’app da Applicazioni, dal Launchpad o dal Dock.</span></div></li>
           </ol>
           <p class="note">Quale Mac ho? Menu Apple (la mela in alto a sinistra) &gt; Informazioni su questo Mac: se alla voce “Chip” c’è Apple M1, M2, M3 o M4 scegli il primo pulsante, se c’è “Processore … Intel” il secondo. L'avviso di macOS compare perché l’app non è firmata con un account sviluppatore Apple: non è un virus. “Apri comunque” serve solo la prima volta su ogni Mac. <a href="./igroup-diagnosi-mac.zip" download>Versione vecchia con il Terminale</a>.</p>
@@ -295,7 +287,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   var TEL_URL = 'https://ciacalog92.github.io/portfolio/prova/diagnosi/test/?s=';
   var SB_TEST = 'https://veirkdcidicngnbomgel.supabase.co/rest/v1/diagnosi_test';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZlaXJrZGNpZGljbmduYm9tZ2VsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMwODU0OTAsImV4cCI6MjA5ODY2MTQ5MH0.kjrSrlCNIZg9B7luoMwttCFeQy3GhoN-XY_SEfBqfnE';
-  var TEL_MAP = { biometria: 1, cam_post: 2, cam_ant: 3, flash: 4, altoparlante: 5, microfono: 7, tasti_volume: 8, tasto_laterale: 9, wireless: 15, movimento: 16, gps: 17, altri_tasti: 18, ricarica: 19, pencil: 20 };
+  var TEL_MAP = { biometria: 1, cam_post: 2, cam_ant: 3, flash: 4, altoparlante: 5, capsula: 6, microfono: 7, wifi: 12, bluetooth: 13, tasti_volume: 8, tasto_laterale: 9, wireless: 15, movimento: 16, gps: 17, altri_tasti: 18, ricarica: 19, pencil: 20 };
   var ui = { devs: [], sel: null, rep: null, demo: false, live: false, fails: 0, shownFor: null };
 
   function $(id) { return document.getElementById(id); }
@@ -326,7 +318,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function poll() {
     if (ui.demo) return;
     get('/api/stato').then(function (s) {
-      ui.fails = 0; setLive(true);
+      ui.fails = 0; setLive(true); ui.airdrop = s.airdrop || {};
       if (s.app) {
         /* l'app si aggiorna da sola: niente da scaricare */
         $('ver').textContent = 'Versione ' + (s.versione || '?') + (s.aggiornamento_pronto ? ' · aggiornamento ' + s.aggiornamento_pronto + ' pronto: chiudi e riapri il programma' : ' · aggiornamenti automatici');
@@ -438,7 +430,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       + '<p class="tsum" id="tsum"></p>'
       + '<div class="row2"><div><label class="l" for="tec">Tecnico</label><input class="inp" id="tec" value="' + esc(t.tecnico || '') + '" autocomplete="off"></div>'
       + '<div><label class="l" for="tnote">Note</label><textarea class="inp" id="tnote" rows="1">' + esc(t.note || '') + '</textarea></div></div>'
-      + '<p class="note">I controlli automatici leggono i dati del dispositivo (batteria, memoria, modem, attivazione). Quasi tutto si prova sul dispositivo con il QR qui sopra; capsula auricolare, vibrazione, sensore di prossimità, rete e Bluetooth si provano a mano: segna OK o KO e la scheda li riporta nel PDF.</p>'
+      + '<p class="note">I controlli automatici leggono i dati del dispositivo (batteria, memoria, modem, attivazione). Quasi tutto si prova sul dispositivo con il QR qui sopra; vibrazione, sensore di prossimità e rete cellulare si provano a mano: segna OK o KO e la scheda li riporta nel PDF.</p>'
       + '</div>'
       + '</div>';
     show('v-rep');
@@ -471,7 +463,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var url = TEL_URL + telSid() + (d.modello ? '&m=' + encodeURIComponent(d.modello) : '') + (d.product_type ? '&p=' + encodeURIComponent(d.product_type) : '');
     return '<div class="tel"><div class="qr">' + qrSvg(url) + '</div><div>'
       + '<h4>Prova i componenti dal dispositivo</h4>'
-      + '<p>Inquadra il QR con la fotocamera dell’iPhone o dell’iPad da riparare: in Safari parte una serie di prove guidate adatte a questo modello (schermo, audio, fotocamere e flash, tasti, Face ID o Touch ID, Apple Pencil su iPad, sensori, posizione, ricarica). Gli esiti compaiono qui da soli.</p>'
+      + '<p>Inquadra il QR con la fotocamera dell’iPhone o dell’iPad da riparare: in Safari parte una serie di prove guidate adatte a questo modello (schermo, altoparlanti e microfoni uno per uno, fotocamere e flash, tasti, Face ID o Touch ID, Wi‑Fi e Bluetooth con AirDrop verso questo Mac, sensori, posizione, connettore di ricarica). Gli esiti compaiono qui da soli.</p>'
       + '<span class="tst" id="tst">In attesa dell’' + (isIpad() ? 'iPad' : 'iPhone') + '…</span><a class="lnk" href="' + esc(url) + '" target="_blank" rel="noopener">Apri il link</a>'
       + '</div></div>';
   }
@@ -480,13 +472,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function telLeggi() {
     var st = $('tst'); if (!st) { clearInterval(telTimer); return; }
     var sid = loadTests().sid; if (!sid) return;
-    fetch(SB_TEST + '?select=esiti,info,updated_at&id=eq.' + encodeURIComponent(sid), { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store' })
+    fetch(SB_TEST + '?select=esiti,info,mac,updated_at&id=eq.' + encodeURIComponent(sid), { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }, cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (rows) {
         var row = rows && rows[0]; if (!row) return;
         var e = row.esiti || {}, info = row.info || {}, fatti = info.fatti != null ? info.fatti : Object.keys(e).length;
         st.classList.add('on');
         st.textContent = fatti ? (isIpad() ? 'iPad' : 'iPhone') + ' collegato · ' + fatti + (info.totale ? ' di ' + info.totale : '') + ' prove fatte' : (isIpad() ? 'iPad' : 'iPhone') + ' collegato · test in corso';
+        rilevamenti(sid, row.mac || {});
         var t = loadTests(); if (t.telVisto === row.updated_at) return;
         t.telVisto = row.updated_at; t.esiti = t.esiti || {}; t.tel = {};
         // touch + colori dello schermo → "Schermo e touch"
@@ -507,6 +500,28 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         tsum();
         if (cambiati) toast('Arrivati i risultati dall’' + (isIpad() ? 'iPad' : 'iPhone'));
       }).catch(function () {});
+  }
+
+  /* rilevamenti fatti dal Mac, mandati al telefono perché i suoi test passino da soli:
+     AirDrop ricevuto (Wi-Fi e Bluetooth) e connettore (il Mac lo legge via cavo: dati + alimentazione) */
+  function rilevamenti(sid, mac) {
+    var nuovo = {}, cod = sid.slice(0, 8), t = loadTests(), cambiati = 0;
+    if ((ui.airdrop || {})[cod] && !mac.airdrop) nuovo.airdrop = new Date((ui.airdrop[cod]) * 1000).toISOString();
+    var b = (ui.rep || {}).batteria || {};
+    var con = b.alimentato === true ? 'ok' : b.alimentato === false ? 'ko' : '';
+    if (con && mac.connettore !== con) nuovo.connettore = con;
+    // tasti premuti letti dal Mac via cavo
+    var dev = (ui.devs || []).filter(function (d) { return d.udid === ui.sel; })[0], tk = Object.keys((dev && dev.tasti) || {});
+    var gia = mac.tasti || {};
+    if (tk.some(function (k) { return !gia[k]; })) { nuovo.tasti = Object.assign({}, gia); tk.forEach(function (k) { nuovo.tasti[k] = true; }); }
+    if (mac.airdrop || nuovo.airdrop) {
+      t.esiti = t.esiti || {}; t.tel = t.tel || {};
+      [12, 13].forEach(function (i) { if (t.esiti[i] !== 'ok') { t.esiti[i] = 'ok'; t.tel[i] = true; cambiati++; } });
+      if (cambiati) { saveTests(t); document.querySelectorAll('.t-b').forEach(function (x) { var i = x.getAttribute('data-t'); x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === t.esiti[i])); }); tsum(); toast('AirDrop ricevuto: Wi‑Fi e Bluetooth funzionano'); }
+    }
+    if (!Object.keys(nuovo).length) return;
+    fetch(SB_TEST + '?id=eq.' + encodeURIComponent(sid), { method: 'PATCH', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ mac: Object.assign({}, mac, nuovo) }) }).catch(function () {});
   }
 
   var IC_OK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 8.5 3 3 6-7"/></svg>';
@@ -619,22 +634,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         d.innerHTML = '<div><h1>IGroup Diagnosi è chiuso</h1><p class="sub">Per riaprirlo: Applicazioni &gt; IGroup Diagnosi. Puoi chiudere questa scheda.</p></div>';
         document.body.appendChild(d);
       });
-    });
-    $('ipadbtn').hidden = false;
-    $('ipadbtn').addEventListener('click', function () {
-      var box = $('ipadbox');
-      if (!box.hidden) { box.hidden = true; return; }
-      get('/api/rete').then(function (r) {
-        if (!r.attivo) { box.innerHTML = '<div></div><div><h3>Accesso dall’iPad spento</h3><p>Il programma è stato avviato con l’opzione “solo questo Mac”.</p></div>'; box.hidden = false; return; }
-        var url = r.url || r.bonjour;
-        if (!url) { box.innerHTML = '<div></div><div><h3>Il Mac non è in rete</h3><p>Collega il Mac al Wi‑Fi del negozio e riprova.</p></div>'; box.hidden = false; return; }
-        box.innerHTML = '<div class="qr">' + qrSvg(url) + '</div><div><h3>Usa la diagnosi dall’iPad</h3>'
-          + '<p>Inquadra il QR con la fotocamera dell’iPad (sulla stessa rete Wi‑Fi del Mac). Si apre questa stessa pagina: colleghi gli iPhone al Mac e la diagnosi compare sull’iPad, aggiornata da sola.</p>'
-          + '<p>Consiglio: sull’iPad tocca Condividi → <b>Aggiungi alla schermata Home</b>, così la ritrovi sempre.</p>'
-          + '<p>Indirizzo: <code>' + esc(url.replace(/\?k=.*/, '')) + '</code>' + (r.bonjour && r.url ? ' · oppure <code>' + esc(r.bonjour.replace(/\?k=.*/, '')) + '</code>' : '') + '</p>'
-          + '<p style="font-size:13px">Il QR contiene una chiave segreta: senza, la pagina non mostra nessun dato. Se il Mac chiede di accettare connessioni in entrata per Python, tocca “Consenti”.</p></div>';
-        box.hidden = false;
-      }).catch(function () { toast('Non riesco a leggere l’indirizzo del Mac'); });
     });
   }
   else show('v-setup');

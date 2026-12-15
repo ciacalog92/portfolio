@@ -1,8 +1,8 @@
 {
- "versione": "1.9",
+ "versione": "1.10",
  "app_minima": "1.9",
  "file": {
-  "igroup_diagnosi.py": "55e0d2ee4d09ff596ec76861b9e8af2afeab763f5f56be8cb5e72605114cec5d",
-  "diagnosi.html": "7f69b18c4b7a993ba6100ebeaf594389c087fb54c8abcfa5eac4656688edb4dc"
+  "igroup_diagnosi.py": "abb8cd9ce154f854b913d394406f83be2a3f973257de47f0818cf5bda3927bef",
+  "diagnosi.html": "4dd7f7c7d4ae9121bf7f5db1088cf881b9fade8d16ee652a6037127f9ced5431"
  }
 }
