@@ -2,7 +2,7 @@
 # iPhone e iPad sono dentro l'app, quindi sul Mac non serve installare nulla.
 # Si costruisce da solo su GitHub (.github/workflows/diagnosi-mac.yml).
 import os, re
-from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.hooks import collect_all, copy_metadata
 
 QUI = SPECPATH
 SRC = os.path.normpath(os.path.join(QUI, '..'))
@@ -10,6 +10,8 @@ RADICE = os.path.normpath(os.path.join(QUI, '..', '..', '..'))
 VERSIONE = re.search(r"VERSIONE = '([^']+)'", open(os.path.join(SRC, 'igroup_diagnosi.py'), encoding='utf-8').read()).group(1)
 
 datas, binaries, hidden = collect_all('pymobiledevice3')
+# alcuni componenti leggono la propria versione (importlib.metadata): servono i loro dati
+datas += copy_metadata('pymobiledevice3', recursive=True)
 datas += [(os.path.join(SRC, 'diagnosi.html'), '.')]
 
 a = Analysis([os.path.join(SRC, 'igroup_diagnosi.py')], pathex=[SRC], binaries=binaries, datas=datas,
