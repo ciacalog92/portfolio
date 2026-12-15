@@ -1,27 +1,33 @@
-IGROUP DIAGNOSI - per Mac
-=========================
+IGROUP DIAGNOSI - app per Mac
+=============================
 
 Legge un iPhone o un iPad collegato con il cavo e prepara la diagnosi:
 modello, numero di serie, IMEI, versione di iOS, salute e cicli della batteria,
 temperatura, ricarica dal cavo, memoria, attivazione e "Trova il mio".
 I dati restano su questo Mac: la pagina si apre su http://127.0.0.1:47811
 
-PRIMA VOLTA
-1. Apri la cartella "IGroup Diagnosi".
-2. Doppio clic su "Avvia IGroup Diagnosi". Il Mac dice che non puo verificare il file:
+INSTALLAZIONE (una volta sola, niente Terminale)
+1. Apri il file IGroup-Diagnosi-Mac-....dmg scaricato.
+2. Trascina "IGroup Diagnosi" sulla cartella "Applicazioni".
+3. Apri Applicazioni > IGroup Diagnosi. Il Mac dice che non puo verificare l'app:
    premi "Fine" (NON "Sposta nel cestino").
    Poi Impostazioni di Sistema > Privacy e sicurezza > in fondo "Apri comunque",
    inserisci la password del Mac e conferma "Apri". Serve solo la prima volta.
-   L'avviso compare perche il programma non e firmato con un account sviluppatore Apple.
-3. Se il Mac chiede di installare gli "Strumenti da riga di comando", premi Installa,
-   aspetta la fine e riapri "Avvia IGroup Diagnosi".
-4. La prima volta scarica i componenti necessari (1-2 minuti, serve internet).
+   L'avviso compare perche l'app non e firmata con un account sviluppatore Apple.
+4. Se il Mac chiede di accettare le connessioni in entrata, premi "Consenti"
+   (serve per usare la diagnosi dall'iPad).
 
 OGNI GIORNO
-1. Doppio clic su "Avvia IGroup Diagnosi": si apre il browser con la pagina della diagnosi.
+1. Apri IGroup Diagnosi (Applicazioni o Launchpad): si apre il browser con la diagnosi.
+   L'app non ha un'icona nel Dock: lavora dietro le quinte finche non la chiudi.
 2. Collega il dispositivo con il cavo, sbloccalo e tocca "Autorizza", poi il codice.
 3. La diagnosi parte da sola. Segna i test manuali e premi "Stampa o PDF".
-4. Per chiudere il programma chiudi la finestra del Terminale.
+4. Per chiuderla: pulsante "Chiudi programma" in alto nella pagina.
+   Se chiudi solo la scheda del browser, riaprendo l'app torna la pagina.
+
+AGGIORNARE
+Scarica la versione nuova dalla pagina Diagnosi di IGroup Staff e trascinala in
+Applicazioni scegliendo "Sostituisci". La pagina avvisa quando ce n'e una nuova.
 
 USARLO DALL'IPAD
 1. Mac e iPad sulla stessa rete Wi-Fi del negozio.
@@ -29,13 +35,11 @@ USARLO DALL'IPAD
 3. Sull'iPad: Condividi > Aggiungi alla schermata Home, cosi la ritrovi sempre.
 4. Colleghi gli iPhone al Mac (il Mac puo restare chiuso in un angolo, ma acceso)
    e la diagnosi compare sull'iPad. Rileggi, test manuali e PDF funzionano uguale.
-- La prima volta il Mac puo chiedere se Python puo accettare connessioni in
-  entrata: rispondi "Consenti".
 - Il link contiene una chiave segreta: senza, nessuno sulla rete vede i dati.
-  Per spegnere l'accesso dall'iPad avvia con:  --solo-questo-mac
 
-PROVA SENZA DISPOSITIVO
-Dal Terminale, nella cartella:  ./"Avvia IGroup Diagnosi.command" --demo
+SE QUALCOSA NON VA
+Il registro dell'app e in: Libreria > Logs > IGroup Diagnosi.log
+(nel Finder: Vai > Vai alla cartella... e scrivi ~/Library/Logs).
 
 NOTE
 - La salute della batteria e calcolata dai dati del dispositivo e puo differire di

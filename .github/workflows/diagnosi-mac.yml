@@ -1,0 +1,103 @@
+# Costruisce "IGroup Diagnosi.app" su un Mac di GitHub, la prova e la pubblica come
+# file .dmg da scaricare (Release "diagnosi-mac"). Parte da sola quando cambia il programma.
+name: Diagnosi per Mac
+
+on:
+  push:
+    branches: [claude/zen-faraday-azpn67]
+    paths:
+      - 'strumenti/diagnosi-mac/**'
+      - '.github/workflows/diagnosi-mac.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: diagnosi-mac
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App per Mac ${{ matrix.tipo }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            tipo: Apple
+          - runner: macos-15-intel
+            tipo: Intel
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Componenti
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r strumenti/diagnosi-mac/requirements.txt pyinstaller==6.11.1 pillow
+
+      - name: Costruisci l'app
+        working-directory: strumenti/diagnosi-mac/app
+        run: pyinstaller --noconfirm --clean diagnosi-mac.spec
+
+      - name: Prova l'app
+        working-directory: strumenti/diagnosi-mac/app
+        run: |
+          BIN="dist/IGroup Diagnosi.app/Contents/MacOS/IGroup Diagnosi"
+          "$BIN" --autotest
+          cat ~/Library/Logs/"IGroup Diagnosi.log"
+          grep -q "autotest ok" ~/Library/Logs/"IGroup Diagnosi.log"
+          "$BIN" --demo --no-browser --solo-questo-mac &
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:47811/api/stato && break; sleep 1; done
+          echo
+          curl -fsS http://127.0.0.1:47811/ | grep -q "Diagnosi dispositivo"
+          curl -fsS http://127.0.0.1:47811/api/stato | grep -q '"versione"'
+          curl -fsS -X POST -H 'X-IGroup: 1' http://127.0.0.1:47811/api/chiudi
+          sleep 2
+          if curl -fsS http://127.0.0.1:47811/api/stato; then echo 'il programma non si è chiuso'; exit 1; fi
+          codesign --verify --deep --verbose=2 "dist/IGroup Diagnosi.app" || true
+          du -sh "dist/IGroup Diagnosi.app"
+
+      - name: Crea il file da scaricare (.dmg)
+        run: |
+          mkdir pacco
+          cp -R "strumenti/diagnosi-mac/app/dist/IGroup Diagnosi.app" pacco/
+          ln -s /Applications pacco/Applicazioni
+          cp strumenti/diagnosi-mac/LEGGIMI.txt pacco/LEGGIMI.txt
+          hdiutil create -volname "IGroup Diagnosi" -srcfolder pacco -ov -format UDZO "IGroup-Diagnosi-Mac-${{ matrix.tipo }}.dmg"
+          ls -lh *.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-${{ matrix.tipo }}
+          path: '*.dmg'
+          if-no-files-found: error
+
+  pubblica:
+    name: Pubblica per il download
+    needs: app
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Release "diagnosi-mac"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -l out
+          ls out/*.dmg >/dev/null
+          if ! gh release view diagnosi-mac >/dev/null 2>&1; then
+            gh release create diagnosi-mac --target "${{ github.sha }}" --title "IGroup Diagnosi per Mac" \
+              --notes "App per la diagnosi di iPhone e iPad collegati via cavo. Si scarica dalla pagina Diagnosi di IGroup Staff."
+          fi
+          gh release upload diagnosi-mac out/*.dmg --clobber

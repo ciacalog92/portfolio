@@ -23,9 +23,10 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.6'
+VERSIONE = '1.7'
 PORTA = 47811
-CARTELLA = os.path.dirname(os.path.abspath(__file__))
+APP = bool(getattr(sys, 'frozen', False))  # True dentro l'app per Mac (IGroup Diagnosi.app)
+CARTELLA = getattr(sys, '_MEIPASS', None) or os.path.dirname(os.path.abspath(__file__))
 # pagine che possono leggere lo stato del programma (IGroup Staff online)
 ORIGINI = {'https://ciacalog92.github.io', 'null'}
 SOLO_LOCALE = False  # --solo-questo-mac: niente accesso dall'iPad
@@ -625,7 +626,7 @@ class Pagina(BaseHTTPRequestHandler):
             return self._json({'errore': 'chiave mancante o sbagliata'}, 403)
         if u.path == '/api/chiudi' and self.headers.get('X-IGroup') == '1' and self._locale():
             self._json({'ok': True})
-            log('chiuso per avviare una versione nuova')
+            log('chiuso dalla pagina o per avviare una versione nuova')
             threading.Timer(0.2, lambda: os._exit(0)).start()
             return
         if u.path == '/api/rifai':
@@ -680,19 +681,70 @@ def avvia_server():
     print('  Non riesco a chiudere la versione vecchia di IGroup Diagnosi.')
     print('  Chiudi la sua finestra del Terminale (o riavvia il Mac) e riapri il programma.')
     print('')
-    return None
+    _avviso_mac('È ancora aperta una versione vecchia di IGroup Diagnosi e non riesco a chiuderla. Riavvia il Mac e riapri IGroup Diagnosi.')
+    return False
+
+
+def _avviso_mac(testo):
+    """Nell'app non c'è il Terminale: i problemi si mostrano in una finestra di macOS."""
+    if not APP:
+        return
+    import subprocess
+    t = testo.replace('\\', '\\\\').replace('"', '\\"')
+    try:
+        subprocess.run(['osascript', '-e', 'display dialog "%s" with title "IGroup Diagnosi" buttons {"OK"} default button "OK" with icon caution' % t], timeout=120)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _registro_app():
+    """Nell'app i messaggi finiscono in ~/Library/Logs/IGroup Diagnosi.log (utile per l'assistenza)."""
+    try:
+        d = os.path.expanduser('~/Library/Logs')
+        os.makedirs(d, exist_ok=True)
+        f = os.path.join(d, 'IGroup Diagnosi.log')
+        if os.path.exists(f) and os.path.getsize(f) > 2_000_000:
+            os.replace(f, f + '.1')
+        h = open(f, 'a', buffering=1, encoding='utf-8')
+        sys.stdout = sys.stderr = h
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _autotest():
+    """Controllo usato quando si costruisce l'app: i componenti per leggere iPhone e iPad ci sono tutti."""
+    import importlib
+    for m in ('pymobiledevice3', 'pymobiledevice3.lockdown', 'pymobiledevice3.usbmux',
+              'pymobiledevice3.services.diagnostics', 'pymobiledevice3.services.crash_reports'):
+        importlib.import_module(m)
+    with open(os.path.join(CARTELLA, 'diagnosi.html'), 'rb') as f:
+        assert b'Diagnosi dispositivo' in f.read()
+    try:
+        from pymobiledevice3.usbmux import list_devices
+        list_devices()
+    except Exception as e:  # noqa: BLE001  (sul computer di build non c'è usbmuxd: va bene)
+        print('usbmux:', type(e).__name__)
+    print('autotest ok', VERSIONE)
 
 
 def main():
+    if APP:
+        _registro_app()
     ap = argparse.ArgumentParser(description='IGroup Diagnosi')
     ap.add_argument('--demo', action='store_true', help='mostra dati di esempio, senza dispositivo')
     ap.add_argument('--no-browser', action='store_true', help='non aprire il browser')
     ap.add_argument('--solo-questo-mac', action='store_true', help="non permettere l'accesso dall'iPad sulla rete del negozio")
-    a = ap.parse_args()
+    ap.add_argument('--autotest', action='store_true', help=argparse.SUPPRESS)
+    a, _ = ap.parse_known_args()   # il Finder può aggiungere parametri suoi
+    if a.autotest:
+        _autotest()
+        return
     global SOLO_LOCALE, CHIAVE
     SOLO_LOCALE = a.solo_questo_mac
     CHIAVE = _chiave()
     srv = avvia_server()
+    if srv is False:
+        sys.exit(1)
     if srv is None:
         if not a.no_browser:
             webbrowser.open('http://127.0.0.1:%d/' % PORTA)
@@ -704,6 +756,7 @@ def main():
             import pymobiledevice3  # noqa: F401
         except ImportError:
             print('Manca pymobiledevice3: avvia il programma con "Avvia IGroup Diagnosi.command".')
+            _avviso_mac('Il programma è incompleto: scarica di nuovo IGroup Diagnosi dalla pagina Diagnosi di IGroup Staff.')
             sys.exit(1)
         threading.Thread(target=sorveglia, daemon=True).start()
     url = 'http://127.0.0.1:%d/' % PORTA
@@ -715,7 +768,7 @@ def main():
         if ip:
             print('  Dall\'iPad (stessa rete Wi-Fi): tocca "Usa dall\'iPad" nella pagina e inquadra il QR.')
             print('  Se il Mac chiede di accettare le connessioni in entrata per Python, tocca "Consenti".')
-    print('  Per chiudere il programma chiudi questa finestra.')
+    print('  Per chiudere il programma: pulsante "Chiudi programma" nella pagina' + ('' if APP else ' o chiudi questa finestra') + '.')
     print('')
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()

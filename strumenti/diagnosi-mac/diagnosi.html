@@ -208,7 +208,7 @@
   <main class="wrap">
     <div class="top">
       <div>
-        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span><button type="button" class="btn noprint" id="ipadbtn" hidden style="padding:6px 12px;font-size:13px">Usa dall’iPad</button></p>
+        <p class="kick"><span id="kick">Diagnosi automatica</span><span class="live" id="live">Programma non attivo</span><span class="ver" id="ver"></span><button type="button" class="btn noprint" id="ipadbtn" hidden style="padding:6px 12px;font-size:13px">Usa dall’iPad</button><button type="button" class="btn noprint" id="quitbtn" hidden style="padding:6px 12px;font-size:13px">Chiudi programma</button></p>
         <h1>Diagnosi dispositivo</h1>
       </div>
       <div class="actions" id="topActions" hidden>
@@ -219,7 +219,7 @@
     </div>
 
     <div class="ipadbox noprint" id="ipadbox" hidden></div>
-    <p class="update" id="upd" hidden>Questo Mac usa una versione vecchia di IGroup Diagnosi. Chiudi la finestra del Terminale del programma, scarica lo zip dalla pagina Diagnosi di IGroup Staff, sostituisci la cartella e riaprilo.</p>
+    <p class="update" id="upd" hidden>Questo Mac usa una versione vecchia di IGroup Diagnosi. Scarica l’app nuova dalla pagina Diagnosi di IGroup Staff, trascinala in Applicazioni sostituendo la vecchia e riaprila.</p>
     <div class="tabs" id="tabs" hidden></div>
 
     <!-- programma non avviato (solo dentro IGroup Staff) -->
@@ -230,13 +230,14 @@
           <h2>Avvia IGroup Diagnosi sul Mac</h2>
           <p class="sub">Il browser non può leggere un iPhone collegato via cavo: lo fa un piccolo programma che si installa una volta sola sul Mac del negozio.</p>
           <ol class="steps">
-            <li><div><b>Scarica il programma</b><span>Apri lo zip: compare la cartella “IGroup Diagnosi”.</span></div></li>
-            <li><div><b>Apri “Avvia IGroup Diagnosi”</b><span>La prima volta il Mac dice che non può verificare il file: premi <b style="display:inline">Fine</b> (non “Sposta nel cestino”), poi Impostazioni di Sistema &gt; Privacy e sicurezza &gt; in fondo <b style="display:inline">“Apri comunque”</b> e conferma. Poi prepara tutto da solo in un paio di minuti.</span></div></li>
-            <li><div><b>Collega il dispositivo e tocca “Autorizza”</b><span>La pagina della diagnosi si apre da sola nel browser.</span></div></li>
+            <li><div><b>Scarica l’app e installala</b><span>Apri il file scaricato e trascina <b style="display:inline">IGroup Diagnosi</b> nella cartella Applicazioni. Non serve il Terminale e non serve installare altro.</span></div></li>
+            <li><div><b>Apri IGroup Diagnosi da Applicazioni</b><span>La prima volta il Mac dice che non può verificare l’app: premi <b style="display:inline">Fine</b> (non “Sposta nel cestino”), poi Impostazioni di Sistema &gt; Privacy e sicurezza &gt; in fondo <b style="display:inline">“Apri comunque”</b> e conferma. Se chiede di accettare le connessioni in entrata, premi <b style="display:inline">Consenti</b> (serve per l’iPad).</span></div></li>
+            <li><div><b>Collega il dispositivo e tocca “Autorizza”</b><span>La pagina della diagnosi si apre da sola nel browser. Le volte dopo basta aprire l’app da Applicazioni o dal Launchpad.</span></div></li>
           </ol>
-          <p class="note">L'avviso di macOS compare perché il programma non è firmato con un account sviluppatore Apple: non è un virus. “Apri comunque” serve solo la prima volta su ogni Mac.</p>
+          <p class="note">Quale Mac ho? Menu Apple (la mela in alto a sinistra) &gt; Informazioni su questo Mac: se alla voce “Chip” c’è Apple M1, M2, M3 o M4 scegli il primo pulsante, se c’è “Processore … Intel” il secondo. L'avviso di macOS compare perché l’app non è firmata con un account sviluppatore Apple: non è un virus. “Apri comunque” serve solo la prima volta su ogni Mac. <a href="./igroup-diagnosi-mac.zip" download>Versione vecchia con il Terminale</a>.</p>
           <div class="actions" style="margin-top:20px">
-            <a class="btn dark" href="./igroup-diagnosi-mac.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Scarica per Mac</a>
+            <a class="btn dark" href="https://github.com/ciacalog92/portfolio/releases/download/diagnosi-mac/IGroup-Diagnosi-Mac-Apple.dmg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>Scarica per Mac con chip Apple (M1–M4)</a>
+            <a class="btn" href="https://github.com/ciacalog92/portfolio/releases/download/diagnosi-mac/IGroup-Diagnosi-Mac-Intel.dmg">Mac con processore Intel</a>
             <a class="btn" href="http://127.0.0.1:47811/" target="_blank" rel="noopener">Programma già avviato? Apri</a>
             <button type="button" class="btn" id="demo">Vedi un esempio</button>
           </div>
@@ -595,6 +596,16 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   if (window.DG_STAFF) $('banner').hidden = false;
   if (onHelper) { $('kick').textContent = suMac ? 'IGroup Diagnosi · su questo Mac' : 'IGroup Diagnosi · dal Mac del negozio'; show('v-wait'); }
   if (suMac) {
+    $('quitbtn').hidden = false;
+    $('quitbtn').addEventListener('click', function () {
+      if (!confirm('Chiudere IGroup Diagnosi su questo Mac? Per riaprirlo usa l’app in Applicazioni.')) return;
+      fetch('/api/chiudi', { method: 'POST', headers: { 'X-IGroup': '1' } }).catch(function () {}).then(function () {
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#f5f5f7;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center';
+        d.innerHTML = '<div><h1>IGroup Diagnosi è chiuso</h1><p class="sub">Per riaprirlo: Applicazioni &gt; IGroup Diagnosi. Puoi chiudere questa scheda.</p></div>';
+        document.body.appendChild(d);
+      });
+    });
     $('ipadbtn').hidden = false;
     $('ipadbtn').addEventListener('click', function () {
       var box = $('ipadbox');
