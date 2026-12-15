@@ -23,7 +23,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.7'
+VERSIONE = '1.8'
 PORTA = 47811
 APP = bool(getattr(sys, 'frozen', False))  # True dentro l'app per Mac (IGroup Diagnosi.app)
 CARTELLA = getattr(sys, '_MEIPASS', None) or os.path.dirname(os.path.abspath(__file__))
@@ -717,6 +717,9 @@ def _autotest():
     for m in ('pymobiledevice3', 'pymobiledevice3.lockdown', 'pymobiledevice3.usbmux',
               'pymobiledevice3.services.diagnostics', 'pymobiledevice3.services.crash_reports'):
         importlib.import_module(m)
+    if APP:
+        importlib.import_module('webview')
+        importlib.import_module('WebKit')
     with open(os.path.join(CARTELLA, 'diagnosi.html'), 'rb') as f:
         assert b'Diagnosi dispositivo' in f.read()
     try:
@@ -725,6 +728,94 @@ def _autotest():
     except Exception as e:  # noqa: BLE001  (sul computer di build non c'è usbmuxd: va bene)
         print('usbmux:', type(e).__name__)
     print('autotest ok', VERSIONE)
+
+
+# --------------------------------------------------------------------- finestra dell'app (niente browser)
+
+def _trova_webkit(vista):
+    from WebKit import WKWebView
+    if isinstance(vista, WKWebView):
+        return vista
+    for v in vista.subviews() or []:
+        r = _trova_webkit(v)
+        if r is not None:
+            return r
+    return None
+
+
+def _finestra_ns():
+    import AppKit
+    import webview
+    w = webview.windows[0] if webview.windows else None
+    n = getattr(w, 'native', None)
+    if n is not None and not hasattr(n, 'contentView'):
+        n = getattr(n, 'window', None)
+    return n or AppKit.NSApp.mainWindow() or AppKit.NSApp.keyWindow()
+
+
+def _stampa_nativa():
+    """Finestra di stampa di macOS (da lì anche "Salva come PDF")."""
+    import AppKit
+    try:
+        nsw = _finestra_ns()
+        wk = _trova_webkit(nsw.contentView())
+        info = AppKit.NSPrintInfo.sharedPrintInfo().copy()
+        info.setHorizontalPagination_(getattr(AppKit, 'NSFitPagination', 1))
+        info.setVerticallyCentered_(False)
+        for lato in ('Top', 'Bottom', 'Left', 'Right'):
+            getattr(info, 'set%sMargin_' % lato)(24)
+        op = wk.printOperationWithPrintInfo_(info)
+        op.setShowsPrintPanel_(True)
+        op.setShowsProgressPanel_(True)
+        dim = info.paperSize()
+        op.view().setFrame_(AppKit.NSMakeRect(0, 0, dim.width, dim.height))
+        op.runOperationModalForWindow_delegate_didRunSelector_contextInfo_(nsw, None, None, None)
+        log('stampa aperta')
+    except Exception as e:  # noqa: BLE001
+        log('stampa nativa non riuscita:', repr(e))
+        traceback.print_exc()
+        webbrowser.open('http://127.0.0.1:%d/' % PORTA)   # ripiego: stampa dal browser
+
+
+class ApiFinestra:
+    """Funzioni che la pagina chiama dentro l'app (window.pywebview.api)."""
+
+    def stampa(self):
+        from PyObjCTools import AppHelper
+        AppHelper.callAfter(_stampa_nativa)
+        return True
+
+    def salva_file(self, nome, testo):
+        import webview
+        nome = os.path.basename(str(nome or 'diagnosi.json'))
+        r = webview.windows[0].create_file_dialog(webview.SAVE_DIALOG, directory=os.path.expanduser('~/Desktop'), save_filename=nome)
+        if not r:
+            return False
+        dest = r if isinstance(r, str) else r[0]
+        with open(dest, 'w', encoding='utf-8') as f:
+            f.write(str(testo))
+        log('salvato', dest)
+        return True
+
+    def versione(self):
+        return VERSIONE
+
+
+def _apri_finestra(url):
+    """Apre la diagnosi nella finestra dell'app e resta qui finché la finestra è aperta."""
+    import webview
+    try:
+        webview.settings['ALLOW_DOWNLOADS'] = True
+        webview.settings['OPEN_EXTERNAL_LINKS_IN_BROWSER'] = True
+    except Exception:  # noqa: BLE001
+        pass
+    w = webview.create_window('IGroup Diagnosi', url, width=1240, height=880, min_size=(820, 600),
+                              js_api=ApiFinestra(), text_select=True, background_color='#E6ECEF')
+    w.events.loaded += lambda: log('finestra aperta', VERSIONE)
+    cartella = os.path.expanduser('~/Library/Application Support/IGroup Diagnosi/finestra')
+    os.makedirs(cartella, exist_ok=True)
+    webview.start(private_mode=False, storage_path=cartella)
+    log('finestra chiusa: esco')
 
 
 def main():
@@ -747,7 +838,10 @@ def main():
         sys.exit(1)
     if srv is None:
         if not a.no_browser:
-            webbrowser.open('http://127.0.0.1:%d/' % PORTA)
+            if APP:
+                _apri_finestra('http://127.0.0.1:%d/' % PORTA)
+            else:
+                webbrowser.open('http://127.0.0.1:%d/' % PORTA)
         return
     if a.demo:
         demo()
@@ -768,8 +862,19 @@ def main():
         if ip:
             print('  Dall\'iPad (stessa rete Wi-Fi): tocca "Usa dall\'iPad" nella pagina e inquadra il QR.')
             print('  Se il Mac chiede di accettare le connessioni in entrata per Python, tocca "Consenti".')
-    print('  Per chiudere il programma: pulsante "Chiudi programma" nella pagina' + ('' if APP else ' o chiudi questa finestra') + '.')
+    print('  Per chiudere il programma: ' + ('chiudi la finestra dell\'app (o Cmd+Q).' if APP else 'pulsante "Chiudi programma" nella pagina o chiudi questa finestra.'))
     print('')
+    if APP and not a.no_browser:
+        # app per Mac: la diagnosi sta nella finestra dell'app, il server lavora dietro
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            _apri_finestra(url)
+        except Exception:  # noqa: BLE001
+            log('finestra non disponibile, uso il browser')
+            traceback.print_exc()
+            webbrowser.open(url)
+            threading.Event().wait()
+        os._exit(0)
     if not a.no_browser:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:

@@ -232,7 +232,7 @@
           <ol class="steps">
             <li><div><b>Scarica l’app e installala</b><span>Apri il file scaricato e trascina <b style="display:inline">IGroup Diagnosi</b> nella cartella Applicazioni. Non serve il Terminale e non serve installare altro.</span></div></li>
             <li><div><b>Apri IGroup Diagnosi da Applicazioni</b><span>La prima volta il Mac dice che non può verificare l’app: premi <b style="display:inline">Fine</b> (non “Sposta nel cestino”), poi Impostazioni di Sistema &gt; Privacy e sicurezza &gt; in fondo <b style="display:inline">“Apri comunque”</b> e conferma. Se chiede di accettare le connessioni in entrata, premi <b style="display:inline">Consenti</b> (serve per l’iPad).</span></div></li>
-            <li><div><b>Collega il dispositivo e tocca “Autorizza”</b><span>La pagina della diagnosi si apre da sola nel browser. Le volte dopo basta aprire l’app da Applicazioni o dal Launchpad.</span></div></li>
+            <li><div><b>Collega il dispositivo e tocca “Autorizza”</b><span>Si apre la finestra di IGroup Diagnosi, senza browser. Le volte dopo basta aprire l’app da Applicazioni, dal Launchpad o dal Dock.</span></div></li>
           </ol>
           <p class="note">Quale Mac ho? Menu Apple (la mela in alto a sinistra) &gt; Informazioni su questo Mac: se alla voce “Chip” c’è Apple M1, M2, M3 o M4 scegli il primo pulsante, se c’è “Processore … Intel” il secondo. L'avviso di macOS compare perché l’app non è firmata con un account sviluppatore Apple: non è un virus. “Apri comunque” serve solo la prima volta su ogni Mac. <a href="./igroup-diagnosi-mac.zip" download>Versione vecchia con il Terminale</a>.</p>
           <div class="actions" style="margin-top:20px">
@@ -564,14 +564,22 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   document.addEventListener('input', function (e) {
     if (e.target.id === 'tec' || e.target.id === 'tnote') { var t = loadTests(); t.tecnico = $('tec').value; t.note = $('tnote').value; saveTests(t); }
   });
+  function inApp() { return !!(window.pywebview && window.pywebview.api); }
+  /* dentro l'app per Mac si chiude la finestra (o Cmd+Q): il pulsante non serve */
+  window.addEventListener('pywebviewready', function () { $('quitbtn').hidden = true; document.documentElement.classList.add('in-app'); });
   $('print').addEventListener('click', function () {
     var d = (ui.rep || {}).dispositivo || {}, old = document.title;
     document.title = 'Diagnosi ' + (d.modello || '') + ' ' + (d.seriale || '');
-    window.print();
+    if (inApp()) window.pywebview.api.stampa();   // app per Mac: finestra di stampa di macOS
+    else window.print();
     setTimeout(function () { document.title = old; }, 1500);
   });
   $('raw').addEventListener('click', function () {
     var r = ui.rep || {}, d = r.dispositivo || {};
+    if (inApp()) {   // app per Mac: finestra "Salva con nome"
+      window.pywebview.api.salva_file('diagnosi-' + (d.seriale || 'dispositivo') + '.json', JSON.stringify(r, null, 2)).then(function (ok) { if (ok) toast('File salvato'); });
+      return;
+    }
     var blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = 'diagnosi-' + (d.seriale || 'dispositivo') + '.json'; document.body.appendChild(a); a.click(); a.remove();
@@ -596,7 +604,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   if (window.DG_STAFF) $('banner').hidden = false;
   if (onHelper) { $('kick').textContent = suMac ? 'IGroup Diagnosi · su questo Mac' : 'IGroup Diagnosi · dal Mac del negozio'; show('v-wait'); }
   if (suMac) {
-    $('quitbtn').hidden = false;
+    $('quitbtn').hidden = inApp();
     $('quitbtn').addEventListener('click', function () {
       if (!confirm('Chiudere IGroup Diagnosi su questo Mac? Per riaprirlo usa l’app in Applicazioni.')) return;
       fetch('/api/chiudi', { method: 'POST', headers: { 'X-IGroup': '1' } }).catch(function () {}).then(function () {

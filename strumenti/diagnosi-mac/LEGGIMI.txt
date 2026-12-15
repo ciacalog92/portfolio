@@ -18,12 +18,14 @@ INSTALLAZIONE (una volta sola, niente Terminale)
    (serve per usare la diagnosi dall'iPad).
 
 OGNI GIORNO
-1. Apri IGroup Diagnosi (Applicazioni o Launchpad): si apre il browser con la diagnosi.
-   L'app non ha un'icona nel Dock: lavora dietro le quinte finche non la chiudi.
+1. Apri IGroup Diagnosi (Applicazioni, Launchpad o Dock): si apre la finestra
+   dell'app con la diagnosi, senza browser. Consiglio: tasto destro sull'icona nel
+   Dock > Opzioni > Mantieni nel Dock.
 2. Collega il dispositivo con il cavo, sbloccalo e tocca "Autorizza", poi il codice.
-3. La diagnosi parte da sola. Segna i test manuali e premi "Stampa o PDF".
-4. Per chiuderla: pulsante "Chiudi programma" in alto nella pagina.
-   Se chiudi solo la scheda del browser, riaprendo l'app torna la pagina.
+3. La diagnosi parte da sola. Segna i test manuali e premi "Stampa o PDF":
+   si apre la finestra di stampa del Mac (da li anche "Salva come PDF").
+4. Per chiuderla: chiudi la finestra oppure Cmd+Q.
+   Se usi la diagnosi dall'iPad, lascia l'app aperta sul Mac (puoi ridurla nel Dock).
 
 AGGIORNARE
 Scarica la versione nuova dalla pagina Diagnosi di IGroup Staff e trascinala in

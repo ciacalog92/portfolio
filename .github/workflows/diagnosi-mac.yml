@@ -40,7 +40,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           # cryptography solo in versione già pronta (wheel): compilata qui userebbe un OpenSSL diverso da quello dentro l'app
-          python -m pip install --only-binary cryptography -r strumenti/diagnosi-mac/requirements.txt pyinstaller==6.11.1 pillow
+          python -m pip install --only-binary cryptography -r strumenti/diagnosi-mac/requirements.txt 'pywebview>=5.3,<7' pyinstaller==6.11.1 pillow
           python -m pip show cryptography | head -2
 
       - name: Costruisci l'app
@@ -54,14 +54,21 @@ jobs:
           "$BIN" --autotest
           cat ~/Library/Logs/"IGroup Diagnosi.log"
           grep -q "autotest ok" ~/Library/Logs/"IGroup Diagnosi.log"
-          "$BIN" --demo --no-browser --solo-questo-mac &
-          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:47811/api/stato && break; sleep 1; done
-          echo
+          LOG=~/Library/Logs/"IGroup Diagnosi.log"
+          # l'app vera: si apre la sua finestra (non il browser)
+          "$BIN" --demo --solo-questo-mac &
+          PID=$!
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:47811/api/stato >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:47811/ | grep -q "Diagnosi dispositivo"
           curl -fsS http://127.0.0.1:47811/api/stato | grep -q '"versione"'
-          curl -fsS -X POST -H 'X-IGroup: 1' http://127.0.0.1:47811/api/chiudi
-          sleep 2
-          if curl -fsS http://127.0.0.1:47811/api/stato; then echo 'il programma non si è chiuso'; exit 1; fi
+          for i in $(seq 1 40); do grep -q "finestra aperta" "$LOG" && break; sleep 1; done
+          tail -20 "$LOG"
+          grep -q "finestra aperta" "$LOG"
+          screencapture -x finestra.png || true
+          osascript -e 'quit app "IGroup Diagnosi"' || true
+          for i in $(seq 1 15); do kill -0 $PID 2>/dev/null || break; sleep 1; done
+          if kill -0 $PID 2>/dev/null; then echo "::warning::Esci via AppleScript non ha chiuso l'app (sul Mac di prova può mancare il permesso)"; kill $PID; sleep 2; fi
+          grep -q "finestra chiusa" "$LOG" || echo "(uscita senza passare dalla chiusura della finestra)"
           codesign --verify --deep --verbose=2 "dist/IGroup Diagnosi.app" || true
           du -sh "dist/IGroup Diagnosi.app"
 
@@ -73,6 +80,13 @@ jobs:
           cp strumenti/diagnosi-mac/LEGGIMI.txt pacco/LEGGIMI.txt
           hdiutil create -volname "IGroup Diagnosi" -srcfolder pacco -ov -format UDZO "IGroup-Diagnosi-Mac-${{ matrix.tipo }}.dmg"
           ls -lh *.dmg
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: finestra-${{ matrix.tipo }}
+          path: strumenti/diagnosi-mac/app/finestra.png
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
@@ -89,6 +103,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
+          pattern: dmg-*
           merge-multiple: true
 
       - name: Release "diagnosi-mac"

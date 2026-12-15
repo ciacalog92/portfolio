@@ -1,4 +1,5 @@
-# Ricetta PyInstaller per "IGroup Diagnosi.app": Python e i componenti per leggere
+# Ricetta PyInstaller per "IGroup Diagnosi.app" (app con la sua finestra, niente browser):
+# Python, la finestra (pywebview + WebKit di macOS) e i componenti per leggere
 # iPhone e iPad sono dentro l'app, quindi sul Mac non serve installare nulla.
 # Si costruisce da solo su GitHub (.github/workflows/diagnosi-mac.yml).
 import os, re
@@ -15,7 +16,7 @@ datas += copy_metadata('pymobiledevice3', recursive=True)
 datas += [(os.path.join(SRC, 'diagnosi.html'), '.')]
 
 a = Analysis([os.path.join(SRC, 'igroup_diagnosi.py')], pathex=[SRC], binaries=binaries, datas=datas,
-             hiddenimports=hidden, excludes=['tkinter', 'IPython', 'pytest'], noarchive=False)
+             hiddenimports=hidden + ['webview', 'webview.platforms.cocoa', 'WebKit', 'AppKit', 'Foundation', 'PyObjCTools.AppHelper'], excludes=['tkinter', 'IPython', 'pytest'], noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='IGroup Diagnosi', console=False,
           argv_emulation=False, codesign_identity=None, entitlements_file=None)
@@ -29,7 +30,8 @@ app = BUNDLE(
         'CFBundleDisplayName': 'IGroup Diagnosi',
         'CFBundleShortVersionString': VERSIONE,
         'CFBundleVersion': VERSIONE,
-        'LSUIElement': True,                 # niente icona nel Dock: si usa dalla pagina nel browser
+        'NSHighResolutionCapable': True,     # finestra nitida sui display Retina
+        'NSRequiresAquaSystemAppearance': False,
         'LSMinimumSystemVersion': '11.0',
         'NSHumanReadableCopyright': 'IGroup',
         'NSLocalNetworkUsageDescription': "Serve per aprire la diagnosi dall'iPad sulla rete del negozio.",
