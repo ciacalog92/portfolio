@@ -23,7 +23,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-VERSIONE = '1.8'
+VERSIONE = '1.9'
 PORTA = 47811
 APP = bool(getattr(sys, 'frozen', False))  # True dentro l'app per Mac (IGroup Diagnosi.app)
 CARTELLA = getattr(sys, '_MEIPASS', None) or os.path.dirname(os.path.abspath(__file__))
@@ -165,6 +165,13 @@ def ha_componente(chiave, disp):
 IPAD_PRO_FACEID = {'iPad8,%d' % i for i in range(1, 13)} | {'iPad13,%d' % i for i in range(4, 12)} | {'iPad14,%d' % i for i in range(3, 7)} | {'iPad16,%d' % i for i in range(3, 7)} | {'iPad17,%d' % i for i in range(1, 5)}
 
 
+WIFI_CANDIDATI = [
+    ('class', 'IO80211SkywalkInterface'), ('class', 'IO80211InterfaceV2'), ('name', 'en0'),
+    ('class', 'AppleWLANSkywalkInterface'), ('class', 'AppleWiFiSkywalkInterface'), ('class', 'AppleOLYHALPCIDriver'),
+    ('class', 'IO80211Controller'), ('class', 'IO80211Family'),
+]
+
+
 async def componenti(d, disp):
     out = []
     for chiave, nome, classi in COMPONENTI:
@@ -181,12 +188,26 @@ async def componenti(d, disp):
                 break
         out.append({'id': chiave, 'nome': nome, 'risponde': bool(trovato), 'driver': trovato})
     # Wi-Fi: lettura dedicata
-    wifi = None
+    # Wi-Fi: i chip Broadcom (fino a iPhone 16) e il chip Apple N1 (iPhone Air, 17) hanno nomi diversi
+    wifi, driver = None, None
     try:
         wifi = await d.get_wifi()
     except Exception:  # noqa: BLE001
         pass
-    out.insert(2, {'id': 'wifi', 'nome': 'Wi-Fi', 'risponde': bool(wifi), 'driver': (wifi or {}).get('IOClass') if isinstance(wifi, dict) else None})
+    if wifi:
+        driver = wifi.get('IOClass') if isinstance(wifi, dict) else 'Wi-Fi'
+    else:
+        for tipo, nome in WIFI_CANDIDATI:
+            try:
+                r = await (d.ioregistry(name=nome) if tipo == 'name' else d.ioregistry(ioclass=nome))
+            except Exception:  # noqa: BLE001
+                r = None
+            if r:
+                wifi, driver = r, nome
+                break
+    # nessun nome noto: con indirizzo Wi-Fi presente non lo diamo per guasto, va verificato a mano
+    incerto = not wifi and bool(disp.get('wifi'))
+    out.insert(2, {'id': 'wifi', 'nome': 'Wi-Fi', 'risponde': bool(wifi), 'driver': driver, 'incerto': incerto})
     # il modem conta come attivo anche se risponde con IMEI e firmware
     for x in out:
         if x['id'] == 'modem' and not x['risponde'] and disp.get('imei') and disp.get('baseband'):
@@ -332,7 +353,10 @@ async def _leggi(udid):
                     'cicli': raw.get('CycleCount') if raw.get('CycleCount') is not None else bd.get('CycleCount'),
                     'temperatura': None if temp is None else round(temp / 100, 1),
                     'voltaggio': raw.get('Voltage'),
-                    'in_carica': raw.get('IsCharging'),
+                    'in_carica': raw.get('IsCharging') or (_numero(raw.get('InstantAmperage')) or 0) > 0,
+                    'corrente': raw.get('InstantAmperage'),
+                    'motivo_no_carica': (raw.get('ChargerData') or {}).get('NotChargingReason'),
+                    'limite_carica': raw.get('ChargeLimitPercent') or raw.get('MaxChargeLimit'),
                     'alimentato': raw.get('ExternalConnected'),
                     'carica_completa': raw.get('FullyCharged'),
                     'capacita_progetto': raw.get('DesignCapacity') or bd.get('DesignCapacity'),
@@ -407,7 +431,7 @@ def controlli(rep):
 
     if b.get('alimentato') is not None:
         if b.get('alimentato') and not b.get('in_carica') and not b.get('carica_completa') and (b.get('livello') or 0) < 95:
-            out.append(['Ricarica dal cavo', 'attenzione', 'Collegato al Mac ma non si carica: controlla porta, cavo e connettore di ricarica.'])
+            out.append(['Ricarica dal cavo', 'attenzione', 'Collegato al Mac ma in questo momento non carica. Spesso è normale: porta del Mac poco potente, Mac in stop, ricarica ottimizzata o limite di carica. Prova con un alimentatore: se lì carica, il connettore è a posto.'])
         elif b.get('alimentato'):
             out.append(['Ricarica dal cavo', 'ok', 'Riconosce l\'alimentazione dal cavo' + (' e si sta caricando.' if b.get('in_carica') else '.')])
 
@@ -430,11 +454,11 @@ def controlli(rep):
     comp = rep.get('componenti')
     if comp:
         assenti = [x['nome'] for x in comp if not x['risponde']]
-        essenziali = [x['nome'] for x in comp if not x['risponde'] and x['id'] in ('wifi', 'batteria')]
+        essenziali = [x['nome'] for x in comp if not x['risponde'] and not x.get('incerto') and x['id'] in ('wifi', 'batteria')]
         if essenziali:
             out.append(['Componenti interni', 'ko', 'Non rispondono: ' + ', '.join(essenziali) + '.'])
         elif assenti:
-            out.append(['Componenti interni', 'attenzione', 'Non rilevati: ' + ', '.join(assenti) + '. Su alcuni modelli il nome cambia: confermali con il test manuale.'])
+            out.append(['Componenti interni', 'attenzione', 'Da verificare a mano: ' + ', '.join(assenti) + '. Su alcuni modelli il nome cambia: se funzionano nell\'uso normale sono a posto.'])
         else:
             out.append(['Componenti interni', 'ok', 'Tutti i %d componenti controllati rispondono.' % len(comp)])
 

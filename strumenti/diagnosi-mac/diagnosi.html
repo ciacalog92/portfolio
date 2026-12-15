@@ -511,7 +511,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     return '<div class="paper c12"><p class="lbl">Componenti interni</p>'
       + '<h3>' + ok + ' di ' + c.length + ' rispondono</h3>'
       + '<div class="comps">' + c.map(function (x) {
-          return '<div class="comp ' + (x.risponde ? 'yes' : 'no') + '" title="' + esc(x.driver || 'non rilevato') + '"><span class="ci">' + (x.risponde ? IC_OK : IC_NO) + '</span><span><b>' + esc(x.nome) + '</b><small>' + (x.risponde ? 'Risponde' : 'Non rilevato') + '</small></span></div>';
+          return '<div class="comp ' + (x.risponde ? 'yes' : 'no') + '" title="' + esc(x.driver || 'non rilevato') + '"><span class="ci">' + (x.risponde ? IC_OK : IC_NO) + '</span><span><b>' + esc(x.nome) + '</b><small>' + (x.risponde ? 'Risponde' : (x.incerto ? 'Verifica a mano' : 'Non rilevato')) + '</small></span></div>';
         }).join('') + '</div>'
       + '<p class="note">Un componente “risponde” quando iOS lo trova e ci comunica: se un flex è staccato o il pezzo è guasto, di solito sparisce da qui. “Non rilevato” va confermato con il test manuale: su alcuni modelli il componente ha un nome diverso.</p>'
       + '</div>';
