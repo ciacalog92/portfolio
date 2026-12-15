@@ -28,3 +28,20 @@ h = hashlib.md5(open(os.path.join(DEST, 'igroup-diagnosi-mac.zip'), 'rb').read()
 html = html.replace('href="./igroup-diagnosi-mac.zip"', 'href="./igroup-diagnosi-mac.zip?v=' + h + '"')
 open(os.path.join(DEST, 'index.html'), 'w', encoding='utf-8').write(html)
 print('ok')
+
+# aggiornamenti automatici dell'app (OTA): prova/diagnosi/ota/ota.json + ota/<versione>/
+# L'app installata (dalla 1.9) li scarica all'avvio: niente nuovo DMG per le modifiche a pagina e codice.
+# Serve un DMG nuovo solo se cambiano le librerie dentro l'app: in quel caso alza APP_MINIMA.
+APP_MINIMA = '1.9'
+OTA = os.path.join(DEST, 'ota')
+os.makedirs(os.path.join(OTA, g.VERSIONE), exist_ok=True)
+impronte = {}
+for f in ('igroup_diagnosi.py', 'diagnosi.html'):
+    dati = open(os.path.join(QUI, f), 'rb').read()
+    open(os.path.join(OTA, g.VERSIONE, f), 'wb').write(dati)
+    impronte[f] = hashlib.sha256(dati).hexdigest()
+json.dump({'versione': g.VERSIONE, 'app_minima': APP_MINIMA, 'file': impronte}, open(os.path.join(OTA, 'ota.json'), 'w'), indent=1)
+vecchie = sorted((d for d in os.listdir(OTA) if os.path.isdir(os.path.join(OTA, d))), key=lambda v: tuple(int(x) for x in v.split('.')))
+for d in vecchie[:-3]:
+    shutil.rmtree(os.path.join(OTA, d))
+print('ota', g.VERSIONE)

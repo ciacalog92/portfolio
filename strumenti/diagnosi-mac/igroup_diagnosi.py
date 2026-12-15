@@ -26,7 +26,9 @@ from urllib.parse import parse_qs, urlparse
 VERSIONE = '1.9'
 PORTA = 47811
 APP = bool(getattr(sys, 'frozen', False))  # True dentro l'app per Mac (IGroup Diagnosi.app)
-CARTELLA = getattr(sys, '_MEIPASS', None) or os.path.dirname(os.path.abspath(__file__))
+# con un aggiornamento automatico attivo, pagina e codice arrivano dalla cartella dell'aggiornamento
+CARTELLA = os.environ.get('IGROUP_OTA_ATTIVO') or getattr(sys, '_MEIPASS', None) or os.path.dirname(os.path.abspath(__file__))
+VERSIONE_APP = os.environ.get('IGROUP_VERSIONE_APP') or VERSIONE  # versione del DMG installato
 # pagine che possono leggere lo stato del programma (IGroup Staff online)
 ORIGINI = {'https://ciacalog92.github.io', 'null'}
 SOLO_LOCALE = False  # --solo-questo-mac: niente accesso dall'iPad
@@ -635,7 +637,7 @@ class Pagina(BaseHTTPRequestHandler):
         if u.path == '/api/stato':
             with blocco:
                 lista = [{k: s.get(k) for k in ('udid', 'stato', 'messaggio', 'nome', 'modello', 'aggiornato')} for s in stato.values()]
-            return self._json({'programma': 'IGroup Diagnosi', 'versione': VERSIONE, 'dispositivi': lista})
+            return self._json({'programma': 'IGroup Diagnosi', 'versione': VERSIONE, 'app': APP, 'versione_app': VERSIONE_APP, 'aggiornamento_pronto': AGGIORNAMENTO['pronto'], 'dispositivi': lista})
         if u.path == '/api/diagnosi':
             udid = (parse_qs(u.query).get('udid') or [''])[0]
             with blocco:
@@ -842,14 +844,148 @@ def _apri_finestra(url):
     log('finestra chiusa: esco')
 
 
+# --------------------------------------------------------------------- aggiornamenti automatici (OTA)
+# L'app installata contiene Python e le librerie; la pagina e il codice della diagnosi si aggiornano
+# da soli: all'avvio scarica da GitHub la versione più recente, ne controlla l'impronta (sha256)
+# e la usa. Se l'aggiornamento non parte, torna alla versione dentro l'app.
+OTA_URL = [
+    'https://raw.githubusercontent.com/ciacalog92/portfolio/claude/confident-hawking-cJqXY/prova/diagnosi/ota/',
+    'https://ciacalog92.github.io/portfolio/prova/diagnosi/ota/',
+]
+OTA_DIR = os.path.expanduser('~/Library/Application Support/IGroup Diagnosi/aggiornamenti')
+OTA_FILE = ('igroup_diagnosi.py', 'diagnosi.html')
+
+
+def _ver(v):
+    try:
+        return tuple(int(x) for x in str(v).split('.'))
+    except ValueError:
+        return (0,)
+
+
+def _scarica(url, timeout=6):
+    import ssl
+    import urllib.request
+    ctx = None
+    try:
+        import certifi
+        ctx = ssl.create_default_context(cafile=certifi.where())
+    except Exception:  # noqa: BLE001
+        pass
+    req = urllib.request.Request(url + ('&' if '?' in url else '?') + 't=%d' % int(time.time()), headers={'User-Agent': 'IGroupDiagnosi/' + VERSIONE})
+    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+        return r.read()
+
+
+def ota_controlla():
+    """Scarica l'ultima versione se è più nuova di quelle già presenti. Ritorna la versione scaricata o None."""
+    import hashlib
+    for base in OTA_URL:
+        try:
+            man = json.loads(_scarica(base + 'ota.json'))
+            break
+        except Exception as e:  # noqa: BLE001
+            log('aggiornamenti: %s non raggiungibile (%s)' % (base.split('/')[2], e))
+    else:
+        return None
+    v = str(man.get('versione') or '')
+    if not v or _ver(v) <= _ver(VERSIONE) or _ver(VERSIONE_APP) < _ver(man.get('app_minima') or '0'):
+        return None
+    dest = os.path.join(OTA_DIR, v)
+    if os.path.exists(os.path.join(dest, 'ok')):
+        return None
+    tmp = dest + '.tmp'
+    import shutil
+    shutil.rmtree(tmp, ignore_errors=True)
+    os.makedirs(tmp, exist_ok=True)
+    for f in OTA_FILE:
+        dati = _scarica(base + v + '/' + f, timeout=20)
+        if hashlib.sha256(dati).hexdigest() != (man.get('file') or {}).get(f):
+            shutil.rmtree(tmp, ignore_errors=True)
+            log('aggiornamenti: impronta di %s non valida, ignoro la %s' % (f, v))
+            return None
+        with open(os.path.join(tmp, f), 'wb') as h:
+            h.write(dati)
+    compile(open(os.path.join(tmp, 'igroup_diagnosi.py'), encoding='utf-8').read(), 'igroup_diagnosi.py', 'exec')
+    with open(os.path.join(tmp, 'ok'), 'w') as h:
+        h.write(datetime.now().isoformat())
+    shutil.rmtree(dest, ignore_errors=True)
+    os.replace(tmp, dest)
+    log('aggiornamenti: scaricata la versione', v)
+    return v
+
+
+def ota_migliore():
+    try:
+        vv = [d for d in os.listdir(OTA_DIR) if os.path.exists(os.path.join(OTA_DIR, d, 'ok')) and not os.path.exists(os.path.join(OTA_DIR, d, 'difettosa'))]
+    except OSError:
+        return None
+    vv = [d for d in vv if _ver(d) > _ver(VERSIONE)]
+    return max(vv, key=_ver) if vv else None
+
+
+def ota_avvia():
+    """Solo nell'app: aggiorna e, se c'è una versione più nuova, avvia quella. True se è partita."""
+    if not APP or os.environ.get('IGROUP_OTA_ATTIVO') or '--autotest' in sys.argv or '--no-ota' in sys.argv:
+        return False
+    try:
+        ota_controlla()
+    except Exception as e:  # noqa: BLE001
+        log('aggiornamenti: controllo non riuscito:', e)
+    v = ota_migliore()
+    if not v:
+        return False
+    cartella = os.path.join(OTA_DIR, v)
+    os.environ['IGROUP_OTA_ATTIVO'] = cartella
+    os.environ['IGROUP_VERSIONE_APP'] = VERSIONE
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('igroup_ota', os.path.join(cartella, 'igroup_diagnosi.py'))
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules['igroup_ota'] = mod
+        spec.loader.exec_module(mod)
+        log('aggiornamenti: avvio la versione', v)
+        mod.main()
+        return True
+    except SystemExit:
+        raise
+    except Exception:  # noqa: BLE001
+        log('aggiornamenti: la versione %s non parte, torno a quella dell\'app\n%s' % (v, traceback.format_exc()))
+        try:
+            open(os.path.join(cartella, 'difettosa'), 'w').close()
+        except OSError:
+            pass
+        os.environ.pop('IGROUP_OTA_ATTIVO', None)
+        return False
+
+
+def ota_sorveglia():
+    """Mentre il programma è aperto controlla ogni 6 ore: la nuova versione parte al prossimo avvio."""
+    while True:
+        time.sleep(6 * 3600)
+        try:
+            v = ota_controlla()
+            if v:
+                with blocco:
+                    AGGIORNAMENTO['pronto'] = v
+        except Exception as e:  # noqa: BLE001
+            log('aggiornamenti: controllo non riuscito:', e)
+
+
+AGGIORNAMENTO = {'pronto': None}
+
+
 def main():
-    if APP:
+    if APP and not os.environ.get('IGROUP_OTA_ATTIVO'):
         _registro_app()
+        if ota_avvia():
+            return
     ap = argparse.ArgumentParser(description='IGroup Diagnosi')
     ap.add_argument('--demo', action='store_true', help='mostra dati di esempio, senza dispositivo')
     ap.add_argument('--no-browser', action='store_true', help='non aprire il browser')
     ap.add_argument('--solo-questo-mac', action='store_true', help="non permettere l'accesso dall'iPad sulla rete del negozio")
     ap.add_argument('--autotest', action='store_true', help=argparse.SUPPRESS)
+    ap.add_argument('--no-ota', action='store_true', help=argparse.SUPPRESS)
     a, _ = ap.parse_known_args()   # il Finder può aggiungere parametri suoi
     if a.autotest:
         _autotest()
@@ -877,6 +1013,8 @@ def main():
             _avviso_mac('Il programma è incompleto: scarica di nuovo IGroup Diagnosi dalla pagina Diagnosi di IGroup Staff.')
             sys.exit(1)
         threading.Thread(target=sorveglia, daemon=True).start()
+    if APP:
+        threading.Thread(target=ota_sorveglia, daemon=True).start()
     url = 'http://127.0.0.1:%d/' % PORTA
     print('')
     print('  IGroup Diagnosi %s è pronto: %s' % (VERSIONE, url))

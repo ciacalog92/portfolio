@@ -327,8 +327,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     if (ui.demo) return;
     get('/api/stato').then(function (s) {
       ui.fails = 0; setLive(true);
-      $('ver').textContent = 'Versione ' + (s.versione || '?') + (ULTIMA && s.versione !== ULTIMA ? ' · disponibile la ' + ULTIMA : '');
-      $('upd').hidden = !(ULTIMA && s.versione && s.versione !== ULTIMA);
+      if (s.app) {
+        /* l'app si aggiorna da sola: niente da scaricare */
+        $('ver').textContent = 'Versione ' + (s.versione || '?') + (s.aggiornamento_pronto ? ' · aggiornamento ' + s.aggiornamento_pronto + ' pronto: chiudi e riapri il programma' : ' · aggiornamenti automatici');
+        $('upd').hidden = true;
+      } else {
+        $('ver').textContent = 'Versione ' + (s.versione || '?') + (ULTIMA && s.versione !== ULTIMA ? ' · disponibile la ' + ULTIMA : '');
+        $('upd').hidden = !(ULTIMA && s.versione && s.versione !== ULTIMA);
+      }
       ui.devs = s.dispositivi || [];
       if (ui.sel && !ui.devs.some(function (d) { return d.udid === ui.sel; })) { ui.sel = null; }
       if (!ui.sel && ui.devs.length) ui.sel = (ui.devs.filter(function (d) { return d.stato === 'pronto'; })[0] || ui.devs[0]).udid;

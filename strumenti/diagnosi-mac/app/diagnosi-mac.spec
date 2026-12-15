@@ -16,7 +16,7 @@ datas += copy_metadata('pymobiledevice3', recursive=True)
 datas += [(os.path.join(SRC, 'diagnosi.html'), '.')]
 
 a = Analysis([os.path.join(SRC, 'igroup_diagnosi.py')], pathex=[SRC], binaries=binaries, datas=datas,
-             hiddenimports=hidden + ['webview', 'webview.platforms.cocoa', 'WebKit', 'AppKit', 'Foundation', 'PyObjCTools.AppHelper'], excludes=['tkinter', 'IPython', 'pytest'], noarchive=False)
+             hiddenimports=hidden + ['webview', 'webview.platforms.cocoa', 'WebKit', 'AppKit', 'Foundation', 'PyObjCTools.AppHelper', 'certifi'], excludes=['tkinter', 'IPython', 'pytest'], noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='IGroup Diagnosi', console=False,
           argv_emulation=False, codesign_identity=None, entitlements_file=None)

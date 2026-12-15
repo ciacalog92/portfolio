@@ -25,6 +25,12 @@ OGNI GIORNO
 3. La diagnosi parte da sola. Segna i test manuali e premi "Stampa o PDF":
    si apre la finestra di stampa del Mac (da li anche "Salva come PDF").
 4. Per chiuderla: chiudi la finestra oppure Cmd+Q.
+
+AGGIORNAMENTI AUTOMATICI
+L'app si aggiorna da sola: a ogni apertura controlla se c'e una versione nuova,
+la scarica e la usa subito. Non serve scaricare di nuovo il file .dmg.
+Se il programma resta aperto, controlla anche ogni 6 ore: in basso compare
+"aggiornamento pronto", basta chiudere e riaprire.
    Se usi la diagnosi dall'iPad, lascia l'app aperta sul Mac (puoi ridurla nel Dock).
 
 AGGIORNARE
