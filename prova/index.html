@@ -76,6 +76,21 @@
   .job .flag{display:inline-block;background:var(--tape);color:var(--ink);font:700 12.5px/1 var(--f);font-stretch:80%;padding:5px 8px;border-radius:4px}
 
   /* in sospeso: talloncini */
+  /* citazione del giorno: un foglio fissato con il nastro */
+  .quote{position:relative;margin-top:40px;background:var(--paper);border-radius:14px;padding:30px 32px 22px;box-shadow:0 1px 0 rgba(27,42,54,.06)}
+  .quote::before{content:"";position:absolute;top:-10px;left:36px;width:84px;height:22px;background:var(--tape);opacity:.85;transform:rotate(-3deg);border-radius:2px}
+  .quote .k{margin:0 0 12px;font-size:12.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2)}
+  .quote blockquote{margin:0;font-weight:700;font-stretch:108%;font-size:clamp(21px,2.6vw,29px);line-height:1.25;letter-spacing:-.01em;text-wrap:balance}
+  .quote .orig{margin:10px 0 0;font-size:14.5px;line-height:1.45;color:var(--ink-2);font-style:italic}
+  .quote .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px dashed var(--mat-line)}
+  .quote cite{font-style:normal;font-weight:700;font-size:15px}
+  .quote cite span{font-weight:500;color:var(--ink-2)}
+  .quote button{font:inherit;font-weight:700;font-size:14.5px;color:var(--blue);background:none;border:0;padding:6px 0;cursor:pointer}
+  .quote button:hover{text-decoration:underline}
+  .quote .txt{transition:opacity .25s}
+  .quote .txt.off{opacity:0}
+  @media (max-width:600px){.quote{padding:26px 20px 18px}}
+  @media (prefers-reduced-motion:reduce){.quote .txt{transition:none}}
   .sus{margin-top:48px}
   .sus-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
   .sus-h h3{margin:0;font-weight:800;font-stretch:118%;font-size:26px;letter-spacing:-.01em}
@@ -164,12 +179,52 @@
       </a>
     </section>
 
+    <section class="quote" aria-labelledby="q-k">
+      <p class="k" id="q-k">Citazione del giorno</p>
+      <div class="txt" id="q-txt" aria-live="polite">
+        <blockquote id="q-it"></blockquote>
+        <p class="orig" id="q-en" lang="en"></p>
+      </div>
+      <div class="foot"><cite id="q-who"></cite><button type="button" id="q-next">Un’altra citazione →</button></div>
+    </section>
+
     <section class="sus" aria-labelledby="sus-t">
       <div class="sus-h"><h3 id="sus-t">In sospeso</h3><a href="./impegni/">Tutti gli impegni</a></div>
       <ul class="tickets" id="todo"><li class="empty">Carico gli impegni…</li></ul>
     </section>
     <p class="admin" id="admin" hidden><a href="../controllo/">Apri il pannello di controllo</a></p>
   </main>
+<script>
+/* citazione del giorno: Steve Jobs e Apple. Cambia ogni giorno, il pulsante passa alla successiva. */
+(function(){
+var Q=[
+['Siate affamati. Siate folli.','Stay hungry. Stay foolish.','Steve Jobs','discorso a Stanford, 2005'],
+['L’unico modo di fare un ottimo lavoro è amare quello che fate.','The only way to do great work is to love what you do.','Steve Jobs','discorso a Stanford, 2005'],
+['Il vostro tempo è limitato: non sprecatelo vivendo la vita di qualcun altro.','Your time is limited, so don’t waste it living someone else’s life.','Steve Jobs','discorso a Stanford, 2005'],
+['Non potete unire i puntini guardando avanti: potete farlo solo guardando indietro.','You can’t connect the dots looking forward; you can only connect them looking backwards.','Steve Jobs','discorso a Stanford, 2005'],
+['A volte la vita ti colpisce in testa con un mattone. Non perdere la fiducia.','Sometimes life is going to hit you in the head with a brick. Don’t lose faith.','Steve Jobs','discorso a Stanford, 2005'],
+['Il design non è solo come appare e come si sente. Il design è come funziona.','Design is not just what it looks like and feels like. Design is how it works.','Steve Jobs','New York Times, 2003'],
+['La semplicità è la massima raffinatezza.','Simplicity is the ultimate sophistication.','Apple','brochure dell’Apple II, 1977'],
+['Il semplice può essere più difficile del complesso: bisogna lavorare sodo per avere le idee chiare e renderle semplici.','Simple can be harder than complex: you have to work hard to get your thinking clean to make it simple.','Steve Jobs','BusinessWeek, 1998'],
+['Concentrarsi vuol dire saper dire di no.','Focusing is about saying no.','Steve Jobs','WWDC, 1997'],
+['Bisogna partire dall’esperienza del cliente e risalire alla tecnologia, non il contrario.','You’ve got to start with the customer experience and work backwards to the technology.','Steve Jobs','WWDC, 1997'],
+['Stai così vicino ai tuoi clienti da capire di cosa hanno bisogno prima che se ne accorgano loro.','Get closer than ever to your customers. So close that you tell them what they need well before they realize it themselves.','Steve Jobs','Inc., 1989'],
+['La qualità conta più della quantità.','Quality is more important than quantity.','Steve Jobs','BusinessWeek, 2006'],
+['I veri artisti consegnano.','Real artists ship.','Steve Jobs','al team del Macintosh, 1983'],
+['Funziona e basta.','It just works.','Steve Jobs','WWDC, 2011'],
+['Pensa diverso.','Think different.','Apple','campagna pubblicitaria, 1997'],
+['Le persone abbastanza folli da pensare di poter cambiare il mondo sono quelle che lo cambiano davvero.','The people who are crazy enough to think they can change the world are the ones who do.','Apple','“Here’s to the crazy ones”, 1997'],
+['Mille canzoni in tasca.','1,000 songs in your pocket.','Apple','presentazione dell’iPod, 2001']
+];
+function giorno(){var d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5)+d.getFullYear()*7}
+var i=giorno()%Q.length;
+function mostra(){var q=Q[i],$=function(id){return document.getElementById(id)};if(!$('q-it'))return;
+$('q-it').textContent='“'+q[0]+'”';$('q-en').textContent=q[1];
+$('q-who').textContent=q[2]+' ';var s=document.createElement('span');s.textContent='· '+q[3];$('q-who').appendChild(s)}
+function avvia(){mostra();var n=document.getElementById('q-next'),t=document.getElementById('q-txt');if(!n)return;
+n.addEventListener('click',function(){var r=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;i=(i+1)%Q.length;if(r){mostra();return}t.classList.add('off');setTimeout(function(){mostra();t.classList.remove('off')},250)})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',avvia);else avvia();})();
+</script>
 <script>
 /* orologio della Home: indipendente dagli altri script */
 (function(){function due(n){return(n<10?'0':'')+n}
